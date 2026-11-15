@@ -1,0 +1,10 @@
+{
+  // Worker deployment config (used when the project is a Cloudflare Worker).
+  "name": "isoc-5-a-side",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "TournamentStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TournamentStore"] }],
+  "observability": { "enabled": true }
+}

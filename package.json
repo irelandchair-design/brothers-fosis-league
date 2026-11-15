@@ -2,7 +2,8 @@
   "name": "isoc-5-a-side",
   "private": true,
   "scripts": {
-    "dev": "wrangler pages dev public --kv DATA"
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4"
