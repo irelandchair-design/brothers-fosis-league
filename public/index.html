@@ -143,6 +143,8 @@ h2{font-family:var(--disp);font-weight:600;text-transform:uppercase;letter-spaci
 .seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .seg button{border:0;background:none;padding:6px 13px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mu);cursor:pointer}
 .seg button.on{background:var(--tx);color:#fff}
+.segn{font-size:11px;opacity:.6;margin-left:2px}
+.seg{flex-wrap:wrap}
 .stage{margin-bottom:22px}
 .stage h3{font-family:var(--disp);font-weight:600;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:0 0 10px;display:flex;align-items:center;gap:12px}
 .stage h3:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -683,6 +685,7 @@ const DL_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" str
 /* =========================================================
    Admin view
    ========================================================= */
+let admFxGroup = 'all';
 let admTab = 'fixtures', saveTimer = null, saveState = 'saved';
 
 function setSave(s,msg){
@@ -803,6 +806,14 @@ async function removeTeam(id){
 function renderFixturesTab(){
   const S = state.settings, body = document.getElementById('tabBody');
   const ms = [...state.matches].sort(byTime);
+  const fkey = m => m.stage!=='Group' ? 'ko' : (matchGroup(state,m) || 'none');
+  const groups = [...new Set(state.teams.map(t=>t.group).filter(Boolean))].sort();
+  const fxFilters = [['all','All',ms.length], ...groups.map(g=>[g,'Group '+g,ms.filter(m=>fkey(m)===g).length])];
+  const nNone = ms.filter(m=>fkey(m)==='none').length, nKO = ms.filter(m=>fkey(m)==='ko').length;
+  if(nNone) fxFilters.push(['none', groups.length?'Unassigned':'Group stage', nNone]);
+  if(nKO) fxFilters.push(['ko','Knockouts',nKO]);
+  if(!fxFilters.some(f=>f[0]===admFxGroup)) admFxGroup = 'all';
+  const shown = ms.map((m,i)=>({m,i})).filter(({m})=>admFxGroup==='all' || fkey(m)===admFxGroup);
   body.innerHTML = `
   <div class="card panel">
     <h3>Generate group fixtures</h3>
@@ -817,7 +828,8 @@ function renderFixturesTab(){
       <div><h3>Fixtures &amp; scores</h3><p class="sub" style="margin:0">Edit any field. Set status to <b>Live</b> during a match and <b>Full time</b> when it ends. Only full-time group matches count in the table.</p></div>
       <div style="display:flex;gap:8px"><button class="btn" id="addKO">+ Knockout match</button><button class="btn" id="addM">+ Group match</button></div>
     </div>
-    ${ms.length?ms.map((m,i)=>`<div class="mrow ${m.status==='live'?'live':''}" data-m="${m.id}">
+    ${fxFilters.length>2?`<div class="seg" id="fxGrp" style="margin:12px 0 4px">${fxFilters.map(([k,l,n])=>`<button data-g="${k}" class="${admFxGroup===k?'on':''}">${l} <span class="segn">${n}</span></button>`).join('')}</div>`:''}
+    ${ms.length?(shown.length?shown.map(({m,i})=>`<div class="mrow ${m.status==='live'?'live':''}" data-m="${m.id}">
       <span class="mno tnum">#${i+1}</span>
       <input class="in" data-f="pitch" value="${esc(m.pitch)}" placeholder="Pitch" title="Pitch">
       <select class="in" data-f="stage">${STAGES.map(s=>`<option ${m.stage===s?'selected':''}>${s}</option>`).join('')}</select>
@@ -828,9 +840,10 @@ function renderFixturesTab(){
       <select class="in a" data-f="away">${teamOptions(m.away)}</select>
       <select class="in" data-f="status">${[['upcoming','Upcoming'],['live','Live'],['ft','Full time']].map(([v,l])=>`<option value="${v}" ${m.status===v?'selected':''}>${l}</option>`).join('')}</select>
       <button class="btn icon ghost dng" data-del="${m.id}" title="Delete match">✕</button>
-    </div>`).join(''):`<div class="empty" style="margin-top:14px">No fixtures yet. Add teams, then generate fixtures or add matches manually.</div>`}
+    </div>`).join(''):`<div class="empty" style="margin-top:14px">No matches in this filter.</div>`):`<div class="empty" style="margin-top:14px">No fixtures yet. Add teams, then generate fixtures or add matches manually.</div>`}
   </div>`;
 
+  document.getElementById('fxGrp')?.addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(b){ admFxGroup=b.dataset.g; renderFixturesTab(); } });
   document.getElementById('gen').onclick = async()=>{
     S.pitches = +document.getElementById('gPitch').value || S.pitches;
     if(state.teams.length<2){ toast('Add at least two teams first'); return; }
@@ -840,8 +853,8 @@ function renderFixturesTab(){
     queueSave(); renderFixturesTab(); toast('Group fixtures generated');
   };
   const lastTime = () => { const s=[...state.matches].sort(byTime); return s.length ? addMin(s[s.length-1].time, S.matchLength) : S.startTime; };
-  document.getElementById('addM').onclick = ()=>{ state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
-  document.getElementById('addKO').onclick = ()=>{ state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+  document.getElementById('addM').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+  document.getElementById('addKO').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
 
   body.onclick = async e=>{
     const del = e.target.dataset.del; if(!del) return;
@@ -859,7 +872,7 @@ function renderFixturesTab(){
     if(rerender) renderFixturesTab();
   };
   body.oninput = e => { if(e.target.tagName==='INPUT') upd(e,false); };
-  body.onchange = e => { if(e.target.tagName==='SELECT') upd(e,false); if(e.target.dataset.f==='time') renderFixturesTab(); };
+  body.onchange = e => { if(e.target.tagName==='SELECT') upd(e, admFxGroup!=='all' && ['home','away','stage'].includes(e.target.dataset.f)); if(e.target.dataset.f==='time') renderFixturesTab(); };
 }
 
 /* =========================================================
