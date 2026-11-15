@@ -520,8 +520,8 @@ function renderPublic(){
   const many = st.length>1;
   const q = Math.max(0, +S.qualify||0);
 
-  // fixtures (live + upcoming) grouped by stage
-  const fx = ms.filter(m=>m.status!=='ft');
+  // all fixtures grouped by stage
+  const fx = ms;
   const byStage = STAGES.map(s=>({s, list:fx.filter(m=>(m.stage||'Group')===s)})).filter(x=>x.list.length);
   pubView = location.hash==='#results' ? 'results' : 'main';
   document.querySelectorAll('#pubNav a').forEach(a=>a.classList.toggle('on', pubView==='results' ? a.hash==='#results' : false));
@@ -598,10 +598,10 @@ function renderPublic(){
   </div></section>
 
   <section class="blk" id="fixtures"><div class="wrap">
-    <div class="sh"><div><h2>Fixtures</h2><p>Live and upcoming matches, in order of play.</p></div>
-      <a class="btn" href="#results">Past results${played.length?` <span class="cnt">${played.length}</span>`:''} →</a></div>
+    <div class="sh"><div><h2>Fixtures &amp; results</h2><p>Every match, in order of play.</p></div>
+      <a class="btn" href="#results">Results &amp; download${played.length?` <span class="cnt">${played.length}</span>`:''} →</a></div>
     ${byStage.length?byStage.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
-      :`<div class="empty">${ms.length?'All matches have been played. See the <a href="#results" style="color:var(--acc);font-weight:600">results</a>.':'Fixtures will be published soon.'}</div>`}
+      :`<div class="empty">Fixtures will be published soon.</div>`}
   </div></section>
 
   <section class="blk" id="teams"><div class="wrap">
