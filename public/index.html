@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inter-ISoc Brothers 5-a-Side · Week of Change</title>
+<meta name="description" content="Live fixtures, results and standings for the Inter-ISoc Brothers 5-a-Side Charity Tournament.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/week-of-change.png">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f4f6f9; --bg2:#ffffff; --card:#ffffff; --card2:#eff2f6;
+  --line:rgba(13,26,54,.08); --line2:rgba(13,26,54,.15);
+  --tx:#0d1a36; --mu:#55607a; --mu2:#8a92a6;
+  --acc:#0b8c85; --acc2:#08736d; --accd:rgba(11,140,133,.09);
+  --blue:#1993ff;
+  --gold:#b5760b; --goldd:rgba(240,170,40,.12);
+  --red:#c9402c; --redd:rgba(201,64,44,.08);
+  --r:14px; --r2:10px;
+  --disp:"Barlow Condensed",system-ui,sans-serif;
+  --sans:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --shadow:0 1px 2px rgba(13,26,54,.04),0 4px 16px -8px rgba(13,26,54,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--tx);font:14.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(1100px 520px at 30% -220px,rgba(25,147,255,.09),transparent 70%),
+             radial-gradient(800px 460px at 100% 0,rgba(11,140,133,.08),transparent 70%)}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+.tnum{font-variant-numeric:tabular-nums}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.hidden{display:none!important}
+
+/* ---------- top bar ---------- */
+.bar{position:sticky;top:0;z-index:20;backdrop-filter:saturate(140%) blur(14px);-webkit-backdrop-filter:saturate(140%) blur(14px);
+  background:rgba(244,246,249,.85);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:22px;height:62px}
+.brand{display:flex;align-items:center;gap:11px;font-family:var(--disp);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:15px;white-space:nowrap}
+.logo-isoc{height:38px;width:auto;display:block}
+.logo-woc{height:32px;width:32px;border-radius:7px;display:block}
+.vr{width:1px;height:26px;background:var(--line2)}
+.brand #brandName{margin-left:4px}
+.partners{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;align-self:center}
+.partner{display:flex;align-items:center;gap:20px;padding:22px 24px}
+.partner+.partner{border-top:1px solid var(--line)}
+.partner small{display:block;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mu2);margin-bottom:3px}
+.partner b{font-size:15px;font-weight:600}
+.partner .pi{width:120px;flex:none;display:grid;place-items:center}
+.partner .pi img{max-width:100%;max-height:96px;display:block}
+.partner .pi img.sq{width:84px;height:84px;border-radius:14px}
+.hero-grid{display:grid;grid-template-columns:1fr 340px;gap:48px;align-items:start}
+.flogos{display:flex;align-items:center;gap:14px}
+.flogos img{height:30px;width:auto;display:block}
+.flogos img.sq{width:28px;height:28px;border-radius:6px}
+.mark{width:30px;height:30px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;background:var(--bg2)}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{padding:7px 12px;border-radius:8px;color:var(--mu);font-weight:500;font-size:13.5px;transition:.15s}
+.nav a.on{color:var(--tx);background:rgba(13,26,54,.06)}
+.nav a.rl{color:var(--acc);font-weight:600}
+.back{color:var(--mu);font-size:13.5px;font-weight:500}
+.back:hover{color:var(--tx)}
+.cnt{font-size:11px;font-weight:700;background:var(--accd);color:var(--acc);padding:1px 7px;border-radius:99px}
+.nav a:hover{color:var(--tx);background:rgba(13,26,54,.05)}
+.livepill{display:none;align-items:center;gap:7px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--red);
+  padding:5px 10px;border-radius:99px;background:var(--redd);border:1px solid rgba(201,64,44,.22);white-space:nowrap}
+.livepill.on{display:inline-flex}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(201,64,44,.45)}70%{box-shadow:0 0 0 7px rgba(201,64,44,0)}100%{box-shadow:0 0 0 0 rgba(201,64,44,0)}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:72px 0 44px;overflow:hidden}
+.hero .pitch{position:absolute;right:-140px;top:-40px;width:620px;opacity:.07;pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.eyebrow:before{content:"";width:22px;height:1px;background:var(--gold)}
+h1{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:.95;font-size:clamp(44px,7.4vw,88px);margin:16px 0 14px;max-width:900px}
+h1 em{font-style:normal;color:var(--acc);white-space:nowrap}
+.lede{color:var(--mu);font-size:16px;max-width:600px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:40px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.stat{padding:18px 22px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat b{display:block;font-family:var(--disp);font-size:30px;font-weight:600;line-height:1.1;letter-spacing:.01em}
+.stat span{color:var(--mu);font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:500}
+.cta{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:10px 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;font-size:13.5px}
+.cta:hover{background:var(--acc2)}
+
+/* ---------- sections ---------- */
+section.blk{padding:40px 0}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+h2{font-family:var(--disp);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:26px;margin:0;line-height:1}
+.sh p{margin:6px 0 0;color:var(--mu);font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.empty{padding:38px;text-align:center;color:var(--mu);border:1px dashed var(--line2);border-radius:var(--r)}
+
+/* now & next */
+.nn{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.mc{padding:16px 18px;position:relative;overflow:hidden}
+.mc.live{border-color:rgba(201,64,44,.3);background:linear-gradient(180deg,rgba(201,64,44,.05),transparent 60%),var(--card)}
+.mc-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mu);margin-bottom:12px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:rgba(13,26,54,.05);color:var(--mu)}
+.tag.live{background:var(--redd);color:var(--red)}
+.tag.ft{background:var(--accd);color:var(--acc)}
+.tag.next{background:var(--goldd);color:var(--gold)}
+.mc-row{display:flex;align-items:center;gap:10px;padding:6px 0}
+.mc-row .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-row .sc{font-family:var(--disp);font-size:26px;font-weight:600;min-width:24px;text-align:right}
+
+/* crest */
+.crest{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-family:var(--disp);font-weight:700;font-size:11px;letter-spacing:.02em;border:1px solid}
+.crest.lg{width:46px;height:46px;font-size:16px;border-radius:11px}
+.crest.tbd{background:transparent!important;border-style:dashed!important;color:var(--mu2)!important;border-color:var(--line2)!important}
+
+/* table */
+.groups{display:grid;gap:16px}
+.groups.two{grid-template-columns:1fr 1fr}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl caption{text-align:left;padding:14px 18px;font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--line)}
+.tbl th{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu2);padding:10px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tbl th.l,.tbl td.l{text-align:left}
+.tbl td{padding:11px 8px;text-align:center;border-bottom:1px solid var(--line);color:var(--mu)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.pos{width:44px;color:var(--mu2);font-weight:600;position:relative}
+.tbl tr.q td.pos:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+.tbl td.team{color:var(--tx);font-weight:600}
+.tbl td.team .tin{display:flex;align-items:center;gap:10px}
+.tbl td.pts{color:var(--tx);font-weight:700;font-size:15px}
+.tbl td.pen{color:var(--red);font-weight:600}
+.tbl tbody tr{transition:background .15s}
+.tbl tbody tr:hover{background:rgba(13,26,54,.025)}
+.form{display:inline-flex;gap:3px}
+.form i{width:16px;height:16px;border-radius:4px;font-style:normal;font-size:9.5px;font-weight:700;display:grid;place-items:center;color:#fff}
+.form .W{background:var(--acc)}.form .D{background:#a3ada7}.form .L{background:var(--red)}
+.legend{display:flex;gap:18px;margin-top:12px;color:var(--mu2);font-size:12px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:10px;height:3px;border-radius:2px;background:var(--acc)}
+.tscroll{overflow-x:auto}
+
+/* fixtures */
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.seg button{border:0;background:none;padding:6px 13px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mu);cursor:pointer}
+.seg button.on{background:var(--tx);color:#fff}
+.stage{margin-bottom:22px}
+.stage h3{font-family:var(--disp);font-weight:600;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin:0 0 10px;display:flex;align-items:center;gap:12px}
+.stage h3:after{content:"";flex:1;height:1px;background:var(--line)}
+.fx{display:grid;grid-template-columns:76px 1fr 92px 1fr 104px;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line)}
+.fx:last-child{border-bottom:0}
+.fx-time{font-weight:600;font-variant-numeric:tabular-nums}
+.fx-time small{display:block;color:var(--mu2);font-weight:500;font-size:11.5px}
+.fx-h,.fx-a{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600}
+.fx-h{justify-content:flex-end;text-align:right}
+.fx-h span,.fx-a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx .lose{color:var(--mu)}
+.fx-s{white-space:nowrap;justify-self:center;font-family:var(--disp);font-size:22px;font-weight:600;letter-spacing:.04em;padding:2px 12px;border-radius:8px;background:var(--card2);min-width:72px;text-align:center}
+.fx-s.vs{font-size:13px;letter-spacing:.14em;color:var(--mu2);background:none}
+.fx.live .fx-s{background:var(--redd);color:var(--red)}
+.fx-st{justify-self:end}
+
+/* teams */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.tc{padding:18px;display:flex;gap:14px;align-items:center}
+.tc h4{margin:0;font-size:15px;font-weight:600;line-height:1.3}
+.tc p{margin:3px 0 0;color:var(--mu);font-size:12.5px}
+.tc .pen{color:var(--red)}
+
+footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0 40px;color:var(--mu2);font-size:12.5px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+footer a:hover{color:var(--tx)}
+
+/* ---------- admin ---------- */
+.adm{padding:34px 0 120px}
+.login{max-width:400px;margin:70px auto;padding:32px}
+.login h2{font-size:28px;margin-bottom:6px}
+.login p{color:var(--mu);margin:0 0 22px}
+.f{display:block;margin-bottom:14px}
+.f>span{display:block;font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px;letter-spacing:.02em}
+.in,select.in,textarea.in{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:9px 11px;outline:none;transition:border .15s,box-shadow .15s}
+.in:focus{border-color:rgba(11,140,133,.55);box-shadow:0 0 0 3px rgba(11,140,133,.12)}
+select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2355607a' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line2);background:var(--card2);padding:9px 14px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:rgba(13,26,54,.25);background:#e8ecf2}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:var(--acc2);border-color:var(--acc2)}
+.btn.ghost{background:none}
+.btn.dng{color:var(--red)}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn.icon{padding:7px;width:32px;height:32px}
+.err{color:var(--red);font-size:13px;min-height:20px;margin:4px 0 8px}
+.hint{font-size:12.5px;color:var(--mu);background:var(--goldd);border:1px solid rgba(181,118,11,.2);padding:10px 12px;border-radius:9px;margin-bottom:18px}
+.ahead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.ahead h2{font-size:30px}
+.ahead .sp{flex:1}
+.save{font-size:12.5px;color:var(--mu);display:inline-flex;align-items:center;gap:7px}
+.save i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.save.busy i{background:var(--gold)} .save.bad{color:var(--red)} .save.bad i{background:var(--red)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.tabs button{border:0;background:none;padding:11px 16px;color:var(--mu);font-weight:600;font-size:13.5px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button.on{color:var(--tx);border-color:var(--acc)}
+.panel{padding:22px;margin-bottom:18px}
+.panel h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.panel>p.sub{margin:0 0 18px;color:var(--mu);font-size:13px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 16px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line2);border-radius:9px;overflow:hidden}
+.stepper button{border:0;background:var(--card2);width:36px;height:36px;cursor:pointer;font-size:17px}
+.stepper button:hover{background:#e4e9f0}
+.stepper b{min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+.trow{display:grid;grid-template-columns:34px 1fr 110px 96px 1fr 32px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.thead{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu2);padding-bottom:8px}
+.mrow{display:grid;grid-template-columns:44px 74px 128px 1fr 58px 14px 58px 1fr 112px 32px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.mrow .mno{color:var(--mu2);font-weight:600;font-size:13px}
+.mrow .dash{text-align:center;color:var(--mu2)}
+.mrow .in{padding:7px 9px;font-size:13px}
+.mrow input.sc{text-align:center;font-weight:700;font-size:15px}
+.mrow.live{background:linear-gradient(90deg,rgba(201,64,44,.05),transparent)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.toolbar .f{margin:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
+
+/* modal + toast */
+.modal{position:fixed;inset:0;background:rgba(13,26,54,.35);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:20px}
+.modal .card{max-width:420px;width:100%;padding:24px}
+.modal h3{margin:0 0 8px;font-size:17px}
+.modal p{margin:0 0 20px;color:var(--mu)}
+.modal .acts{display:flex;justify-content:flex-end;gap:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;background:var(--card2);border:1px solid var(--line2);padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;pointer-events:none;box-shadow:var(--shadow)}
+.toast.on{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr;gap:28px}
+  .partners{flex-direction:row}
+  .partner{flex:1;flex-direction:column;align-items:flex-start;gap:12px;padding:18px}
+  .partner+.partner{border-top:0;border-left:1px solid var(--line)}
+  .partner .pi{width:auto;height:64px;place-items:center start}
+  .partner .pi img{max-height:64px}
+  .partner .pi img.sq{width:60px;height:60px}
+  .groups.two{grid-template-columns:1fr}
+  .mrow{grid-template-columns:1fr 1fr 1fr;grid-auto-rows:auto;padding:14px 0}
+  .mrow .h{grid-column:1/-1} .mrow .a{grid-column:1/-1}
+  .mrow .mno{color:var(--mu2);font-weight:600;font-size:13px}
+.mrow .dash{display:none}
+  .g4{grid-template-columns:1fr 1fr}
+}
+@media (max-width:720px){
+  .wrap{padding:0 16px}
+  .nav{margin-left:auto}
+  .nav a:not(.rl){display:none}
+  .livepill{margin-left:0}
+  .brand #brandName{display:none}
+  .logo-isoc{height:32px}
+  .hero{padding:48px 0 30px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .fx{grid-template-columns:1fr auto 1fr;gap:6px 10px;padding:12px 14px}
+  .fx-time{grid-column:1/-1;display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--mu)}
+  .fx-time small{display:inline}
+  .fx-h,.fx-a{font-size:13.5px}
+  .fx-st{display:none}
+  .fx-s{min-width:0;font-size:19px;padding:2px 8px}
+  .fx .crest{display:none}
+  .tbl .hm{display:none}
+  .trow{grid-template-columns:30px 1fr 80px 70px 32px}
+  .trow .pr{display:none}
+  .g2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <img src="assets/ucd-isoc.png" alt="UCD Islamic Society" class="logo-isoc">
+      <span class="vr"></span>
+      <img src="assets/week-of-change.png" alt="Week of Change" class="logo-woc">
+      <span id="brandName">Inter-ISoc 5-a-Side</span>
+    </a>
+    <nav class="nav" id="pubNav">
+      <a href="#now">Live</a><a href="#standings">Standings</a><a href="#fixtures">Fixtures</a><a href="#teams">Teams</a><a href="#results" class="rl">Results</a>
+    </nav>
+    <span class="livepill" id="livePill"><span class="dot"></span><span id="liveCount">Live</span></span>
+  </div>
+</header>
+
+<main id="pub"></main>
+<main id="adm" class="hidden"></main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Data layer: talks to Cloudflare Pages Functions (/api/*).
+   In preview mode (window.__DEMO__) it uses in-memory sample data.
+   ========================================================= */
+const DEMO = !!window.__DEMO__;
+const STAGES = ['Group','Quarter-final','Semi-final','Third place','Final','Friendly'];
+const uid = () => Math.random().toString(36).slice(2,9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum = v => v !== '' && v !== null && v !== undefined && !isNaN(v);
+
+function defaults(){
+  return {
+    settings:{title:'Inter-ISoc Brothers 5-a-Side',subtitle:'Charity Tournament',edition:'Week of Change',
+      about:'Islamic Societies from across Ireland go head to head on the pitch, with every goal supporting this year’s Week of Change charity campaign.',
+      date:'',venue:'',startTime:'10:00',matchLength:15,pitches:2,pointsWin:3,pointsDraw:1,qualify:2,donateUrl:''},
+    teams:[], matches:[], updatedAt:null
+  };
+}
+function normalize(d){
+  const base = defaults(); d = d || {};
+  return {settings:{...base.settings,...(d.settings||{})}, teams:Array.isArray(d.teams)?d.teams:[], matches:Array.isArray(d.matches)?d.matches:[], updatedAt:d.updatedAt||null};
+}
+
+function demoData(){
+  const d = defaults();
+  Object.assign(d.settings,{date:'2026-11-28',venue:'UCD Sports Centre, Belfield',startTime:'10:00',matchLength:15,pitches:2,donateUrl:'https://example.org'});
+  const names = [['UCD ISoc','A'],['Trinity ISoc','A'],['DCU ISoc','A'],['Maynooth ISoc','A'],
+                 ['RCSI ISoc','B'],['TU Dublin ISoc','B'],['UCC ISoc','B'],['Galway ISoc','B']];
+  d.teams = names.map(([name,group])=>({id:uid(),name,group,penalty:0,penaltyNote:''}));
+  d.teams[5].penalty = 1; d.teams[5].penaltyNote = 'Late arrival';
+  d.matches = generateFixtures(d);
+  const res = [[3,1],[2,2],[1,0],[0,2],[4,2],[1,1],[2,0],[3,3]];
+  d.matches.forEach((m,i)=>{ if(i<res.length){ m.hs=res[i][0]; m.as=res[i][1]; m.status='ft'; } });
+  d.matches[8].hs=1; d.matches[8].as=0; d.matches[8].status='live';
+  d.matches[9].hs=0; d.matches[9].as=0; d.matches[9].status='live';
+  const last = d.matches[d.matches.length-1].time;
+  const t1 = addMin(last, d.settings.matchLength+15);
+  d.matches.push({id:uid(),time:t1,pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:'A1 v B2'});
+  d.matches.push({id:uid(),time:t1,pitch:'2',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:'B1 v A2'});
+  d.matches.push({id:uid(),time:addMin(t1,d.settings.matchLength+15),pitch:'1',stage:'Final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''});
+  d.updatedAt = new Date().toISOString();
+  return d;
+}
+
+const api = DEMO ? (() => {
+  let store = demoData(), admin = false;
+  return {
+    load: async () => structuredClone(store),
+    save: async d => { store = structuredClone(d); store.updatedAt = new Date().toISOString(); return {ok:true, updatedAt:store.updatedAt}; },
+    session: async () => ({admin}),
+    login: async (code) => { if(String(code||'').trim()==='goatstappen'){admin=true;return {ok:true};} return {ok:false,error:'Incorrect access code.'}; },
+    logout: async () => { admin=false; }
+  };
+})() : {
+  load: async () => { const r = await fetch('/api/data',{cache:'no-store'}); if(!r.ok) throw new Error('load'); return r.json(); },
+  save: async d => { const r = await fetch('/api/data',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(d)}); const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Save failed'); return j; },
+  session: async () => { const r = await fetch('/api/session',{cache:'no-store'}); return r.ok ? r.json() : {admin:false}; },
+  login: async (code) => { const r = await fetch('/api/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})}); const j = await r.json().catch(()=>({})); return r.ok ? {ok:true} : {ok:false,error:j.error||'Sign-in failed'}; },
+  logout: async () => { await fetch('/api/logout',{method:'POST'}); }
+};
+
+/* ---------- helpers ---------- */
+function addMin(hhmm, mins){
+  const [h,m] = (hhmm||'10:00').split(':').map(Number); const t = h*60+m+Number(mins||0);
+  return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+const byTime = (a,b) => (a.time||'').localeCompare(b.time||'') || String(a.pitch).localeCompare(String(b.pitch),undefined,{numeric:true});
+function team(d,id){ return d.teams.find(t=>t.id===id); }
+function tName(d,id,m){ const t = team(d,id); return t ? t.name : (m && m.label ? '' : 'TBD'); }
+function sideNames(d,m){
+  const lab = (!team(d,m.home)&&!team(d,m.away)&&m.label) ? m.label.split(/\s+v(?:s)?\s+/i) : null;
+  return [team(d,m.home)?tName(d,m.home):(lab?lab[0]:'TBD'), team(d,m.away)?tName(d,m.away):(lab?(lab[1]||'TBD'):'TBD')];
+}
+function matchGroup(d,m){ if(m.stage!=='Group') return ''; const t = team(d,m.home)||team(d,m.away); return t?.group||''; }
+function groupsOf(d){ const g = [...new Set(d.teams.map(t=>t.group||''))].sort(); return g.length ? g : ['']; }
+
+function hash(s){ let h=0; for(const c of s) h=(h*31+c.charCodeAt(0))>>>0; return h; }
+function initials(name){
+  const stop = /^(isoc|society|soc|university|uni|of|the|islamic|and|&)$/i;
+  let w = String(name||'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(x=>x && !stop.test(x));
+  if(!w.length) w = String(name||'?').split(/\s+/);
+  if(w.length===1) return w[0].slice(0,3).toUpperCase();
+  return w.slice(0,3).map(x=>x[0]).join('').toUpperCase();
+}
+function crest(d,id,lg){
+  const t = team(d,id);
+  if(!t) return `<span class="crest tbd${lg?' lg':''}">?</span>`;
+  const h = hash(t.name||t.id)%360;
+  return `<span class="crest${lg?' lg':''}" style="background:hsl(${h} 38% 95%);border-color:hsl(${h} 28% 82%);color:hsl(${h} 45% 30%)">${esc(initials(t.name))}</span>`;
+}
+
+function standings(d){
+  const S = d.settings, W = +S.pointsWin||3, D = +S.pointsDraw||1;
+  const rows = {};
+  d.teams.forEach(t => rows[t.id] = {t, p:0,w:0,d:0,l:0,gf:0,ga:0,pen:+t.penalty||0,form:[]});
+  d.matches.filter(m=>m.stage==='Group' && m.status==='ft' && isNum(m.hs) && isNum(m.as) && rows[m.home] && rows[m.away])
+   .sort(byTime).forEach(m=>{
+    const h=rows[m.home], a=rows[m.away], hs=+m.hs, as=+m.as;
+    h.p++; a.p++; h.gf+=hs; h.ga+=as; a.gf+=as; a.ga+=hs;
+    if(hs>as){h.w++;a.l++;h.form.push('W');a.form.push('L');}
+    else if(hs<as){a.w++;h.l++;a.form.push('W');h.form.push('L');}
+    else {h.d++;a.d++;h.form.push('D');a.form.push('D');}
+  });
+  Object.values(rows).forEach(r=>{ r.gd=r.gf-r.ga; r.pts=r.w*W+r.d*D-r.pen; r.form=r.form.slice(-5); });
+  return groupsOf(d).map(g=>({group:g, rows:Object.values(rows).filter(r=>(r.t.group||'')===g)
+    .sort((a,b)=>b.pts-a.pts||b.gd-a.gd||b.gf-a.gf||a.t.name.localeCompare(b.t.name))}));
+}
+
+/* Round-robin per group (circle method), then greedy slotting across pitches */
+function generateFixtures(d){
+  const S = d.settings, pitches = Math.max(1, +S.pitches||1);
+  const rounds = [];
+  groupsOf(d).forEach(g=>{
+    const ids = d.teams.filter(t=>(t.group||'')===g).map(t=>t.id);
+    if(ids.length<2) return;
+    const arr = ids.length%2 ? [...ids,null] : [...ids];
+    const n = arr.length;
+    for(let r=0;r<n-1;r++){
+      rounds[r] = rounds[r]||[];
+      for(let i=0;i<n/2;i++){
+        const a=arr[i], b=arr[n-1-i];
+        if(a&&b) rounds[r].push(r%2 ? [b,a] : [a,b]);
+      }
+      arr.splice(1,0,arr.pop());
+    }
+  });
+  const queue = rounds.flat(); const out = []; let time = S.startTime||'10:00';
+  let lastSlot = {}; // team -> slot index, to avoid back-to-back when possible
+  let slot = 0;
+  while(queue.length){
+    const busy = new Set(), picked = [];
+    for(const pass of [0,1]){
+      for(let i=0;i<queue.length && picked.length<pitches;i++){
+        const [h,a] = queue[i];
+        if(busy.has(h)||busy.has(a)) continue;
+        if(pass===0 && (lastSlot[h]===slot-1 || lastSlot[a]===slot-1)) continue;
+        picked.push(i); busy.add(h); busy.add(a);
+      }
+      if(picked.length>=pitches) break;
+    }
+    picked.sort((x,y)=>y-x).map(i=>queue.splice(i,1)[0]).reverse().forEach((pr,k)=>{
+      out.push({id:uid(),time,pitch:String(k+1),stage:'Group',home:pr[0],away:pr[1],hs:'',as:'',status:'upcoming',label:''});
+      lastSlot[pr[0]]=slot; lastSlot[pr[1]]=slot;
+    });
+    slot++; time = addMin(time, S.matchLength||15);
+  }
+  return out;
+}
+
+function fmtDate(iso){
+  if(!iso) return '';
+  const d = new Date(iso+'T12:00:00');
+  return isNaN(d) ? iso : d.toLocaleDateString('en-IE',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+}
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2200); }
+function confirmBox(title,msg,okLabel='Confirm',danger=true){
+  return new Promise(res=>{
+    const el=document.createElement('div'); el.className='modal';
+    el.innerHTML=`<div class="card"><h3>${esc(title)}</h3><p>${esc(msg)}</p><div class="acts"><button class="btn ghost" data-x="0">Cancel</button><button class="btn ${danger?'dng':'pri'}" data-x="1">${esc(okLabel)}</button></div></div>`;
+    el.addEventListener('click',e=>{ const x=e.target.dataset.x; if(x!==undefined||e.target===el){ el.remove(); res(x==='1'); } });
+    document.body.appendChild(el);
+  });
+}
+
+/* =========================================================
+   Public view
+   ========================================================= */
+let state = normalize(null);
+let pubView = 'main';
+
+const PITCH_SVG = `<svg class="pitch" viewBox="0 0 600 400" fill="none" stroke="#0f1a15" stroke-width="2"><rect x="10" y="10" width="580" height="380" rx="4"/><path d="M300 10v380"/><circle cx="300" cy="200" r="62"/><circle cx="300" cy="200" r="3" fill="#0f1a15"/><rect x="10" y="120" width="80" height="160"/><rect x="510" y="120" width="80" height="160"/><path d="M90 160a40 40 0 0 1 0 80M510 160a40 40 0 0 0 0 80"/></svg>`;
+
+function matchCard(d,m){
+  const live = m.status==='live', ft = m.status==='ft';
+  const g = matchGroup(d,m);
+  const tag = live ? `<span class="tag live"><span class="dot"></span>Live</span>` : ft ? `<span class="tag ft">Full time</span>` : `<span class="tag next">Up next</span>`;
+  const sc = (v)=> (live||ft) && isNum(v) ? `<span class="sc tnum">${esc(v)}</span>` : '';
+  const [hn,an] = sideNames(d,m);
+  return `<div class="card mc ${live?'live':''}">
+    <div class="mc-top">${tag}<span>${m.pitch?'Pitch '+esc(m.pitch)+' · ':''}${esc(m.stage==='Group'?(g?'Group '+g:'Group stage'):m.stage)}</span></div>
+    <div class="mc-row">${crest(d,m.home)}<span class="nm">${esc(hn)}</span>${sc(m.hs)}</div>
+    <div class="mc-row">${crest(d,m.away)}<span class="nm">${esc(an)}</span>${sc(m.as)}</div>
+  </div>`;
+}
+
+function fixtureRow(d,m,n){
+  const live=m.status==='live', ft=m.status==='ft', has=(live||ft)&&isNum(m.hs)&&isNum(m.as);
+  const hw = ft && has && +m.hs>+m.as, aw = ft && has && +m.as>+m.hs;
+  const g = matchGroup(d,m);
+  const st = live?`<span class="tag live"><span class="dot"></span>Live</span>`:ft?`<span class="tag ft">FT</span>`:(g?`<span class="tag">Group ${esc(g)}</span>`:'');
+  const [hn0,an0] = sideNames(d,m); const hn=esc(hn0), an=esc(an0);
+  return `<div class="fx ${live?'live':''} ${ft?'ft':''}">
+    <div class="fx-time">Match ${n}<small>${m.pitch?'Pitch '+esc(m.pitch):''}</small></div>
+    <div class="fx-h ${ft&&aw?'lose':''}"><span>${hn}</span>${crest(d,m.home)}</div>
+    ${has?`<div class="fx-s tnum">${esc(m.hs)} – ${esc(m.as)}</div>`:`<div class="fx-s vs">VS</div>`}
+    <div class="fx-a ${ft&&hw?'lose':''}">${crest(d,m.away)}<span>${an}</span></div>
+    <div class="fx-st">${st}</div>
+  </div>`;
+}
+
+function renderPublic(){
+  const d = state, S = d.settings;
+  document.title = `${S.title} · ${S.edition||'Fixtures & Results'}`;
+  document.getElementById('brandName').textContent = S.title.replace(/brothers\s*/i,'').trim() || S.title;
+  const ms = [...d.matches].sort(byTime);
+  const num = new Map(ms.map((m,i)=>[m.id,i+1]));
+  const played = ms.filter(m=>m.status==='ft'), live = ms.filter(m=>m.status==='live');
+  const upcoming = ms.filter(m=>m.status==='upcoming');
+  const goals = played.concat(live).reduce((s,m)=>s+(+m.hs||0)+(+m.as||0),0);
+  const pill = document.getElementById('livePill');
+  pill.classList.toggle('on', live.length>0);
+  document.getElementById('liveCount').textContent = innerWidth<720?`${live.length} live`:(live.length===1?'1 match live':`${live.length} matches live`);
+
+  const titleHtml = esc(S.title).replace(/(5-a-side|five-a-side)/i,'<em>$1</em>');
+  const meta = [fmtDate(S.date), S.venue].filter(Boolean).join('  ·  ');
+  const st = standings(d);
+  const many = st.length>1;
+  const q = Math.max(0, +S.qualify||0);
+
+  // fixtures (live + upcoming) grouped by stage
+  const fx = ms.filter(m=>m.status!=='ft');
+  const byStage = STAGES.map(s=>({s, list:fx.filter(m=>(m.stage||'Group')===s)})).filter(x=>x.list.length);
+  pubView = location.hash==='#results' ? 'results' : 'main';
+  document.querySelectorAll('#pubNav a').forEach(a=>a.classList.toggle('on', pubView==='results' ? a.hash==='#results' : false));
+  const footer = `<footer><div class="wrap">
+    <span class="flogos"><img src="assets/ucd-isoc.png" alt="UCD ISoc"><img class="sq" src="assets/week-of-change.png" alt="Week of Change"></span>
+    <span style="align-self:center">${esc(S.title)} · ${esc(S.edition||'')}${d.updatedAt?` · Updated ${new Date(d.updatedAt).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'})}`:''}</span>
+    <a href="#admin">Organiser login</a>
+  </div></footer>`;
+
+  if(pubView==='results'){
+    const res = [...played].reverse();
+    const rStages = [...STAGES].reverse().map(s=>({s, list:res.filter(m=>(m.stage||'Group')===s)})).filter(x=>x.list.length);
+    document.getElementById('pub').innerHTML = `
+    <section class="blk" style="padding-top:44px"><div class="wrap">
+      <a href="#" class="back">← Back to overview</a>
+      <span class="eyebrow" style="margin-top:18px;display:flex">${esc([S.edition,S.subtitle].filter(Boolean).join(' · '))}</span>
+      <div class="sh" style="margin-top:12px"><div><h2 style="font-size:44px">Results</h2><p>${played.length} of ${ms.length} matches played · ${goals} goals. Most recent first.</p></div></div>
+      ${rStages.length?rStages.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
+        :`<div class="empty">No results yet. Finished matches will appear here.</div>`}
+    </div></section>
+    ${footer}`;
+    return;
+  }
+
+  const nowNext = [...live, ...upcoming.slice(0, Math.max(0, (+S.pitches||2)*2 - live.length))];
+
+  document.getElementById('pub').innerHTML = `
+  <section class="hero"><div class="wrap">
+    <div class="hero-grid"><div>
+    <span class="eyebrow">${esc([S.edition,S.subtitle].filter(Boolean).join(' · '))}</span>
+    <h1>${titleHtml}</h1>
+    <p class="lede">${esc(S.about)}</p>
+    ${meta?`<p class="lede" style="margin-top:10px;color:var(--tx);font-weight:500">${esc(meta)}</p>`:''}
+    ${S.donateUrl?`<a class="cta" href="${esc(S.donateUrl)}" target="_blank" rel="noopener">Support the cause <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17L17 7M8 7h9v9"/></svg></a>`:''}
+    </div>
+    <div class="card partners">
+      <div class="partner"><div class="pi"><img src="assets/ucd-isoc.png" alt="UCD Islamic Society"></div><div><small>Hosted by</small><b>UCD Islamic Society</b></div></div>
+      <div class="partner"><div class="pi"><img class="sq" src="assets/week-of-change.png" alt="Week of Change"></div><div><small>In aid of</small><b>Week of Change</b></div></div>
+    </div></div>
+    <div class="stats">
+      <div class="stat"><b class="tnum">${d.teams.length}</b><span>Teams</span></div>
+      <div class="stat"><b class="tnum">${played.length}<span style="color:var(--mu2);font-size:20px"> / ${ms.length}</span></b><span>Matches played</span></div>
+      <div class="stat"><b class="tnum">${goals}</b><span>Goals scored</span></div>
+      <div class="stat"><b class="tnum">${ms.length-played.length}</b><span>Still to play</span></div>
+    </div>
+  </div></section>
+
+  <section class="blk" id="now"><div class="wrap">
+    <div class="sh"><div><h2>${live.length?'Live &amp; up next':'Up next'}</h2><p>${live.length?'Scores update automatically.':'The next matches to be played.'}</p></div></div>
+    ${nowNext.length?`<div class="nn">${nowNext.map(m=>matchCard(d,m)).join('')}</div>`
+      :`<div class="empty">${ms.length?'All matches complete. Thanks to everyone who played and donated.':'Fixtures will be published soon.'}</div>`}
+  </div></section>
+
+  <section class="blk" id="standings"><div class="wrap">
+    <div class="sh"><div><h2>Standings</h2><p>${+S.pointsWin||3} points for a win, ${+S.pointsDraw||1} for a draw. Penalty points are deducted from the total.</p></div></div>
+    ${d.teams.length?`<div class="groups ${many?'two':''}">${st.map(g=>`
+      <div class="card tscroll"><table class="tbl">
+        ${many||g.group?`<caption>${g.group?'Group '+esc(g.group):'Table'}</caption>`:''}
+        <thead><tr><th>#</th><th class="l">Team</th><th>P</th><th class="hm">W</th><th class="hm">D</th><th class="hm">L</th><th class="hm">GF</th><th class="hm">GA</th><th>GD</th><th class="hm">Pen</th><th>Pts</th><th class="hm l">Form</th></tr></thead>
+        <tbody>${g.rows.map((r,i)=>`<tr class="${q&&i<q&&r.p?'q':''}">
+          <td class="pos">${i+1}</td>
+          <td class="team l"><div class="tin">${crest(d,r.t.id)}<span>${esc(r.t.name)}</span></div></td>
+          <td>${r.p}</td><td class="hm">${r.w}</td><td class="hm">${r.d}</td><td class="hm">${r.l}</td>
+          <td class="hm">${r.gf}</td><td class="hm">${r.ga}</td><td>${r.gd>0?'+':''}${r.gd}</td>
+          <td class="hm ${r.pen?'pen':''}" title="${esc(r.t.penaltyNote||'')}">${r.pen?'−'+r.pen:'–'}</td>
+          <td class="pts">${r.pts}</td>
+          <td class="hm l"><span class="form">${r.form.map(f=>`<i class="${f}">${f}</i>`).join('')}</span></td>
+        </tr>`).join('')}</tbody>
+      </table></div>`).join('')}</div>
+      ${q?`<div class="legend"><span><i></i>Top ${q} ${many?'in each group ':''}advance to the knockouts</span></div>`:''}`
+      :`<div class="empty">Teams will appear here once registered.</div>`}
+  </div></section>
+
+  <section class="blk" id="fixtures"><div class="wrap">
+    <div class="sh"><div><h2>Fixtures</h2><p>Live and upcoming matches, in order of play.</p></div>
+      <a class="btn" href="#results">Past results${played.length?` <span class="cnt">${played.length}</span>`:''} →</a></div>
+    ${byStage.length?byStage.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
+      :`<div class="empty">${ms.length?'All matches have been played. See the <a href="#results" style="color:var(--acc);font-weight:600">results</a>.':'Fixtures will be published soon.'}</div>`}
+  </div></section>
+
+  <section class="blk" id="teams"><div class="wrap">
+    <div class="sh"><div><h2>Teams</h2><p>${d.teams.length} team${d.teams.length===1?'':'s'} competing.</p></div></div>
+    ${d.teams.length?`<div class="tgrid">${[...d.teams].sort((a,b)=>(a.group||'').localeCompare(b.group||'')||a.name.localeCompare(b.name)).map(t=>{
+      const r = st.flatMap(g=>g.rows).find(r=>r.t.id===t.id);
+      return `<div class="card tc">${crest(d,t.id,true)}<div><h4>${esc(t.name)}</h4>
+        <p>${t.group?'Group '+esc(t.group)+' · ':''}${r?`${r.w}W ${r.d}D ${r.l}L · ${r.pts} pts`:''}${t.penalty?` · <span class="pen">−${esc(t.penalty)} pen${t.penaltyNote?' ('+esc(t.penaltyNote)+')':''}</span>`:''}</p></div></div>`;}).join('')}</div>`
+      :`<div class="empty">Teams will appear here once registered.</div>`}
+  </div></section>
+
+  ${footer}`;
+}
+
+/* =========================================================
+   Admin view
+   ========================================================= */
+let admTab = 'fixtures', saveTimer = null, saveState = 'saved';
+
+function setSave(s,msg){
+  saveState = s;
+  const el = document.getElementById('saveInd'); if(!el) return;
+  el.className = 'save '+(s==='busy'?'busy':s==='bad'?'bad':'');
+  el.innerHTML = `<i></i>${msg || (s==='busy'?'Saving…':s==='bad'?'Not saved':'All changes saved')}`;
+}
+function queueSave(){
+  setSave('busy','Saving…'); clearTimeout(saveTimer);
+  saveTimer = setTimeout(async()=>{
+    try{ const r = await api.save(state); if(r.updatedAt) state.updatedAt=r.updatedAt; setSave('saved'); }
+    catch(e){ setSave('bad', e.message==='Unauthorised'?'Session expired: sign in again':'Not saved: '+e.message); }
+  }, 600);
+}
+
+function renderLogin(err){
+  document.getElementById('adm').innerHTML = `<div class="wrap"><form class="card login" id="loginForm">
+    <div class="flogos" style="margin-bottom:22px"><img src="assets/ucd-isoc.png" alt="UCD ISoc" style="height:44px"><img class="sq" src="assets/week-of-change.png" alt="Week of Change" style="width:38px;height:38px"></div>
+    <span class="eyebrow">Organiser access</span>
+    <h2 style="margin-top:12px">Sign in</h2>
+    <p>Enter the organiser code to manage teams, fixtures, scores and penalties.</p>
+    ${DEMO?`<div class="hint">Preview mode: changes only last while this tab is open.</div>`:''}
+    <label class="f"><span>Access code</span><input class="in" name="code" type="password" autocomplete="current-password" required autofocus placeholder="Enter organiser code"></label>
+    <div class="err">${esc(err||'')}</div>
+    <button class="btn pri" style="width:100%;padding:11px">Sign in</button>
+    <p style="margin:18px 0 0;text-align:center;font-size:13px"><a href="#" style="color:var(--mu)">← Back to the tournament</a></p>
+  </form></div>`;
+  document.getElementById('loginForm').addEventListener('submit', async e=>{
+    e.preventDefault(); const f = new FormData(e.target);
+    const r = await api.login(f.get('code'));
+    if(r.ok){ state = normalize(await api.load()); renderAdmin(); } else renderLogin(r.error);
+  });
+}
+
+function teamOptions(sel){
+  return `<option value="">TBD</option>`+[...state.teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name||'Unnamed team')}</option>`).join('');
+}
+
+function renderAdmin(){
+  const S = state.settings;
+  document.getElementById('adm').innerHTML = `<div class="wrap adm">
+    <div class="ahead">
+      <div><span class="eyebrow">Organiser dashboard</span><h2 style="margin-top:10px">${esc(S.title)}</h2></div>
+      <span class="sp"></span>
+      <span class="save" id="saveInd"><i></i>All changes saved</span>
+      <a class="btn" href="#">View live site</a>
+      <button class="btn ghost" id="logout">Sign out</button>
+    </div>
+    <div class="tabs" id="tabs">${[['fixtures','Fixtures & scores'],['teams','Teams & penalties'],['settings','Tournament']].map(([k,l])=>`<button data-k="${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>
+    <div id="tabBody"></div>
+  </div>`;
+  document.getElementById('tabs').addEventListener('click',e=>{ const k=e.target.dataset.k; if(k){ admTab=k; renderAdmin(); } });
+  document.getElementById('logout').addEventListener('click', async()=>{ await api.logout(); location.hash=''; });
+  ({fixtures:renderFixturesTab, teams:renderTeamsTab, settings:renderSettingsTab})[admTab]();
+  setSave(saveState);
+}
+
+function renderSettingsTab(){
+  const S = state.settings;
+  const fld = (k,label,type='text',extra='') => `<label class="f"><span>${label}</span><input class="in" data-s="${k}" type="${type}" value="${esc(S[k])}" ${extra}></label>`;
+  const body = document.getElementById('tabBody');
+  body.innerHTML = `
+  <div class="card panel"><h3>Event details</h3><p class="sub">Shown at the top of the public page.</p>
+    <div class="g2">${fld('title','Tournament name')}${fld('edition','Campaign / edition')}${fld('subtitle','Subtitle')}${fld('date','Date','date')}${fld('venue','Venue')}${fld('donateUrl','Donation link (optional)','url','placeholder="https://"')}</div>
+    <label class="f"><span>About</span><textarea class="in" data-s="about" rows="3">${esc(S.about)}</textarea></label>
+  </div>
+  <div class="card panel"><h3>Rules &amp; schedule</h3><p class="sub">Used for the standings and the fixture generator.</p>
+    <div class="g4">${fld('pointsWin','Points for a win','number','min="0"')}${fld('pointsDraw','Points for a draw','number','min="0"')}${fld('qualify','Teams advancing per group','number','min="0"')}${fld('pitches','Pitches','number','min="1"')}</div>
+  </div>`;
+  body.addEventListener('input', e=>{ const k=e.target.dataset.s; if(!k) return; S[k] = e.target.type==='number' ? (e.target.value===''?'':+e.target.value) : e.target.value; queueSave(); });
+}
+
+function renderTeamsTab(){
+  const body = document.getElementById('tabBody');
+  const groups = ['','A','B','C','D'];
+  body.innerHTML = `
+  <div class="card panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+      <div><h3>Teams</h3><p class="sub" style="margin:0">Set the number of teams, their names and groups. Penalty points are deducted from a team’s total.</p></div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="color:var(--mu);font-size:13px">Number of teams</span>
+        <div class="stepper"><button data-step="-1">−</button><b>${state.teams.length}</b><button data-step="1">+</button></div></div>
+    </div>
+    ${state.teams.length?`<div class="trow thead"><span></span><span>Team name</span><span>Group</span><span>Penalty pts</span><span class="pr">Penalty reason</span><span></span></div>`:''}
+    ${state.teams.map(t=>`<div class="trow" data-t="${t.id}">
+      ${crest(state,t.id)}
+      <input class="in" data-f="name" value="${esc(t.name)}" placeholder="Team name">
+      <select class="in" data-f="group">${groups.map(g=>`<option value="${g}" ${(t.group||'')===g?'selected':''}>${g?'Group '+g:'No group'}</option>`).join('')}</select>
+      <input class="in tnum" data-f="penalty" type="number" min="0" value="${esc(t.penalty||0)}">
+      <input class="in pr" data-f="penaltyNote" value="${esc(t.penaltyNote||'')}" placeholder="e.g. Late arrival">
+      <button class="btn icon ghost dng" data-del="${t.id}" title="Remove team">✕</button>
+    </div>`).join('') || `<div class="empty">No teams yet. Use + to add them.</div>`}
+  </div>`;
+  body.onclick = async e=>{
+    const step = e.target.dataset.step, del = e.target.dataset.del;
+    if(step==='1'){ state.teams.push({id:uid(),name:`Team ${state.teams.length+1}`,group:'',penalty:0,penaltyNote:''}); queueSave(); renderTeamsTab(); }
+    if(step==='-1' && state.teams.length){ await removeTeam(state.teams[state.teams.length-1].id); }
+    if(del) await removeTeam(del);
+  };
+  body.oninput = e=>{
+    const row = e.target.closest('[data-t]'); const f = e.target.dataset.f; if(!row||!f) return;
+    const t = team(state,row.dataset.t);
+    t[f] = f==='penalty' ? Math.max(0, +e.target.value||0) : e.target.value;
+    if(f==='name'){ const c = row.querySelector('.crest'); c.outerHTML = crest(state,t.id); }
+    queueSave();
+  };
+}
+async function removeTeam(id){
+  const t = team(state,id); const n = state.matches.filter(m=>m.home===id||m.away===id).length;
+  if(n && !(await confirmBox('Remove team?', `${t.name} is in ${n} fixture${n>1?'s':''}. Those fixtures will show TBD instead.`,'Remove'))) return;
+  state.teams = state.teams.filter(x=>x.id!==id);
+  state.matches.forEach(m=>{ if(m.home===id) m.home=''; if(m.away===id) m.away=''; });
+  queueSave(); renderTeamsTab();
+}
+
+function renderFixturesTab(){
+  const S = state.settings, body = document.getElementById('tabBody');
+  const ms = [...state.matches].sort(byTime);
+  body.innerHTML = `
+  <div class="card panel">
+    <h3>Generate group fixtures</h3>
+    <p class="sub">Creates a round-robin within each group in order of play, spread across your pitches. Existing group-stage matches are replaced; knockout matches are kept.</p>
+    <div class="toolbar">
+      <label class="f"><span>Pitches</span><input class="in" type="number" min="1" id="gPitch" value="${esc(S.pitches)}" style="width:90px"></label>
+      <button class="btn pri" id="gen">Generate fixtures</button>
+    </div>
+  </div>
+  <div class="card panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+      <div><h3>Fixtures &amp; scores</h3><p class="sub" style="margin:0">Edit any field. Set status to <b>Live</b> during a match and <b>Full time</b> when it ends. Only full-time group matches count in the table.</p></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="addKO">+ Knockout match</button><button class="btn" id="addM">+ Group match</button></div>
+    </div>
+    ${ms.length?ms.map((m,i)=>`<div class="mrow ${m.status==='live'?'live':''}" data-m="${m.id}">
+      <span class="mno tnum">#${i+1}</span>
+      <input class="in" data-f="pitch" value="${esc(m.pitch)}" placeholder="Pitch" title="Pitch">
+      <select class="in" data-f="stage">${STAGES.map(s=>`<option ${m.stage===s?'selected':''}>${s}</option>`).join('')}</select>
+      <select class="in h" data-f="home">${teamOptions(m.home)}</select>
+      <input class="in sc tnum" data-f="hs" type="number" min="0" value="${esc(m.hs)}" placeholder="–">
+      <span class="dash">:</span>
+      <input class="in sc tnum" data-f="as" type="number" min="0" value="${esc(m.as)}" placeholder="–">
+      <select class="in a" data-f="away">${teamOptions(m.away)}</select>
+      <select class="in" data-f="status">${[['upcoming','Upcoming'],['live','Live'],['ft','Full time']].map(([v,l])=>`<option value="${v}" ${m.status===v?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="btn icon ghost dng" data-del="${m.id}" title="Delete match">✕</button>
+    </div>`).join(''):`<div class="empty" style="margin-top:14px">No fixtures yet. Add teams, then generate fixtures or add matches manually.</div>`}
+  </div>`;
+
+  document.getElementById('gen').onclick = async()=>{
+    S.pitches = +document.getElementById('gPitch').value || S.pitches;
+    if(state.teams.length<2){ toast('Add at least two teams first'); return; }
+    const existing = state.matches.filter(m=>m.stage==='Group');
+    if(existing.some(m=>m.status!=='upcoming') && !(await confirmBox('Replace group fixtures?','Some group matches already have scores. Generating will remove them.','Replace'))) return;
+    state.matches = state.matches.filter(m=>m.stage!=='Group').concat(generateFixtures(state));
+    queueSave(); renderFixturesTab(); toast('Group fixtures generated');
+  };
+  const lastTime = () => { const s=[...state.matches].sort(byTime); return s.length ? addMin(s[s.length-1].time, S.matchLength) : S.startTime; };
+  document.getElementById('addM').onclick = ()=>{ state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+  document.getElementById('addKO').onclick = ()=>{ state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+
+  body.onclick = async e=>{
+    const del = e.target.dataset.del; if(!del) return;
+    if(await confirmBox('Delete match?','This fixture and its score will be removed.','Delete')){ state.matches = state.matches.filter(m=>m.id!==del); queueSave(); renderFixturesTab(); }
+  };
+  const upd = (e, rerender) => {
+    const row = e.target.closest('[data-m]'), f = e.target.dataset.f; if(!row||!f) return;
+    const m = state.matches.find(x=>x.id===row.dataset.m);
+    let v = e.target.value;
+    if(f==='hs'||f==='as') v = v===''?'':Math.max(0, parseInt(v,10)||0);
+    m[f] = v;
+    if((f==='hs'||f==='as') && m.status==='upcoming' && v!=='') { m.status='live'; row.querySelector('[data-f=status]').value='live'; row.classList.add('live'); }
+    if(f==='status'){ if(v!=='upcoming'){ if(m.hs==='') m.hs=0; if(m.as==='') m.as=0; } row.classList.toggle('live', v==='live'); row.querySelector('[data-f=hs]').value=m.hs; row.querySelector('[data-f=as]').value=m.as; }
+    queueSave();
+    if(rerender) renderFixturesTab();
+  };
+  body.oninput = e => { if(e.target.tagName==='INPUT') upd(e,false); };
+  body.onchange = e => { if(e.target.tagName==='SELECT') upd(e,false); if(e.target.dataset.f==='time') renderFixturesTab(); };
+}
+
+/* =========================================================
+   Router + polling
+   ========================================================= */
+let pollTimer = null;
+async function route(){
+  const admin = location.hash === '#admin';
+  document.getElementById('pub').classList.toggle('hidden', admin);
+  document.getElementById('adm').classList.toggle('hidden', !admin);
+  document.getElementById('pubNav').classList.toggle('hidden', admin);
+  clearInterval(pollTimer);
+  if(admin){
+    window.scrollTo(0,0);
+    const s = await api.session();
+    if(s.admin){ state = normalize(await api.load()); renderAdmin(); } else renderLogin();
+  } else {
+    try{ state = normalize(await api.load()); }catch(e){ /* keep last good state */ }
+    renderPublic();
+    pollTimer = setInterval(async()=>{ try{ state = normalize(await api.load()); renderPublic(); }catch(e){} }, DEMO ? 5000 : 20000);
+  }
+}
+window.addEventListener('hashchange', ()=>{
+  if(location.hash==='#admin' || document.getElementById('pub').classList.contains('hidden')) return route();
+  const toResults = location.hash==='#results';
+  if(toResults || pubView==='results'){
+    renderPublic();
+    const el = !toResults && location.hash.length>1 && document.getElementById(location.hash.slice(1));
+    if(el) el.scrollIntoView(); else window.scrollTo(0,0);
+  }
+});
+route();
+</script>
+</body>
+</html>

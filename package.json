@@ -1,0 +1,10 @@
+{
+  "name": "isoc-5-a-side",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev public --kv DATA"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
