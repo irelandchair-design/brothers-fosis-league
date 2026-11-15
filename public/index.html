@@ -225,6 +225,14 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .gbar .btn{margin-left:auto}
 .warn{color:var(--gold);font-weight:600}
 .league{font-size:13px;color:var(--mu2);padding-left:4px}
+.panel.danger{border-color:rgba(201,64,44,.22)}
+.rlist{margin-top:16px;border-top:1px solid var(--line)}
+.ritem{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.ritem:last-child{border-bottom:0;padding-bottom:0}
+.ritem b{display:block;font-size:14px;font-weight:600}
+.ritem span{display:block;color:var(--mu);font-size:13px}
+.btn.dng.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.dng.solid:hover{background:#b0361f}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .toolbar .f{margin:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
@@ -766,7 +774,31 @@ function renderSettingsTab(){
   </div>
   <div class="card panel"><h3>Rules &amp; schedule</h3><p class="sub">Used for the standings and the fixture generator.</p>
     <div class="g4">${fld('pointsWin','Points for a win','number','min="0"')}${fld('pointsDraw','Points for a draw','number','min="0"')}${fld('qualify','Teams advancing per group','number','min="0"')}${fld('pitches','Pitches','number','min="1"')}</div>
+  </div>
+  <div class="card panel danger">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div><h3>Restart tournament</h3><p class="sub" style="margin:0">Clear data to start again. This can’t be undone, so download the results first if you want to keep them.</p></div>
+      <button class="btn" id="rDl">${DL_ICON} Download results first</button>
+    </div>
+    <div class="rlist">
+      <div class="ritem"><div><b>Clear scores</b><span>Resets every match to upcoming with no score. Teams, groups and fixtures stay.</span></div><button class="btn dng" data-reset="scores">Clear scores</button></div>
+      <div class="ritem"><div><b>Clear fixtures</b><span>Deletes every match. Teams and groups stay, ready to generate new fixtures.</span></div><button class="btn dng" data-reset="fixtures">Clear fixtures</button></div>
+      <div class="ritem"><div><b>Clear everything</b><span>Deletes all teams, groups, penalties, fixtures and scores. Event details and rules stay.</span></div><button class="btn dng solid" data-reset="all">Clear everything</button></div>
+    </div>
   </div>`;
+  body.onclick = async e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.id==='rDl') return exportResults(b);
+    const k = b.dataset.reset; if(!k) return;
+    const msg = {scores:['Clear all scores?','Every match goes back to upcoming with no score. The table will reset to zero.','Clear scores'],
+                 fixtures:['Delete all fixtures?','Every match and score will be removed. Your teams stay.','Delete fixtures'],
+                 all:['Clear everything?','All teams, groups, penalties, fixtures and scores will be deleted. Event details and rules are kept.','Clear everything']}[k];
+    if(!(await confirmBox(...msg))) return;
+    if(k==='scores') state.matches.forEach(m=>{ m.hs=''; m.as=''; m.status='upcoming'; });
+    if(k==='fixtures') state.matches = [];
+    if(k==='all'){ state.teams = []; state.matches = []; state.settings.groups = ''; }
+    queueSave(); toast({scores:'Scores cleared',fixtures:'Fixtures deleted',all:'Tournament cleared'}[k]);
+  };
   body.addEventListener('input', e=>{ const k=e.target.dataset.s; if(!k) return; S[k] = e.target.type==='number' ? (e.target.value===''?'':+e.target.value) : e.target.value; queueSave(); });
 }
 
