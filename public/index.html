@@ -343,7 +343,7 @@ const api = DEMO ? (() => {
     load: async () => structuredClone(store),
     save: async d => { store = structuredClone(d); store.updatedAt = new Date().toISOString(); return {ok:true, updatedAt:store.updatedAt}; },
     session: async () => ({admin}),
-    login: async (code) => { if(String(code||'').trim()==='goatstappen'){admin=true;return {ok:true};} return {ok:false,error:'Incorrect access code.'}; },
+    login: async (code) => { if(window.__DEMO_CODE__ && String(code||'').trim()===window.__DEMO_CODE__){admin=true;return {ok:true};} return {ok:false,error:'Incorrect access code.'}; },
     logout: async () => { admin=false; }
   };
 })() : {
