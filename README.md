@@ -22,12 +22,8 @@ The repo works as a **Cloudflare Worker** (recommended, uses `wrangler.jsonc`) o
 
 ### As a Worker
 1. Cloudflare → Workers & Pages → Create → import this GitHub repo. Deploy command: `npx wrangler deploy` (the default). No build command.
-2. Worker → **Settings → Variables and Secrets**, add two **Secrets**:
-   | Name | Value |
-   |---|---|
-   | `ADMIN_CODE` | your organiser access code |
-   | `SESSION_SECRET` | a long random string |
-3. Redeploy (or push a commit). Storage is a Durable Object created automatically on deploy; no KV setup needed.
+2. Nothing else to configure: the access code is built into `lib/auth.js` (server-side only). To override it without editing code, add a Cloudflare secret `ADMIN_CODE` (and optionally `SESSION_SECRET`).
+3. Push a commit to redeploy. Storage is a Durable Object created automatically on deploy; no KV setup needed.
 4. Open `https://<worker>.<you>.workers.dev/admin` and sign in.
 
 ### As a Pages project (alternative)
