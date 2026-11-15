@@ -219,6 +219,12 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .mrow .in{padding:7px 9px;font-size:13px}
 .mrow input.sc{text-align:center;font-weight:700;font-size:15px}
 .mrow.live{background:linear-gradient(90deg,rgba(201,64,44,.05),transparent)}
+.gbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px;border-radius:10px;background:var(--card2);margin-bottom:12px;font-size:13px;color:var(--mu)}
+.gbar b{color:var(--tx);font-weight:600}
+.gbar i{font-style:normal;margin:0 8px;color:var(--mu2)}
+.gbar .btn{margin-left:auto}
+.warn{color:var(--gold);font-weight:600}
+.league{font-size:13px;color:var(--mu2);padding-left:4px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .toolbar .f{margin:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
@@ -309,7 +315,7 @@ function defaults(){
   return {
     settings:{title:'Inter-ISoc Brothers 5-a-Side',subtitle:'Charity Tournament',edition:'Week of Change',
       about:'Islamic Societies from across Ireland go head to head on the pitch, with every goal supporting this year’s Week of Change charity campaign.',
-      date:'',venue:'',startTime:'10:00',matchLength:15,pitches:2,pointsWin:3,pointsDraw:1,qualify:2,donateUrl:''},
+      date:'',venue:'',startTime:'10:00',matchLength:15,pitches:2,groups:'',pointsWin:3,pointsDraw:1,qualify:2,donateUrl:''},
     teams:[], matches:[], updatedAt:null
   };
 }
@@ -320,7 +326,7 @@ function normalize(d){
 
 function demoData(){
   const d = defaults();
-  Object.assign(d.settings,{date:'2026-11-28',venue:'UCD Sports Centre, Belfield',startTime:'10:00',matchLength:15,pitches:2,donateUrl:'https://example.org'});
+  Object.assign(d.settings,{groups:2,date:'2026-11-28',venue:'UCD Sports Centre, Belfield',startTime:'10:00',matchLength:15,pitches:2,donateUrl:'https://example.org'});
   const names = [['UCD ISoc','A'],['Trinity ISoc','A'],['DCU ISoc','A'],['Maynooth ISoc','A'],
                  ['RCSI ISoc','B'],['TU Dublin ISoc','B'],['UCC ISoc','B'],['Galway ISoc','B']];
   d.teams = names.map(([name,group])=>({id:uid(),name,group,penalty:0,penaltyNote:''}));
@@ -736,7 +742,7 @@ function renderAdmin(){
       <a class="btn" href="#">View live site</a>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
-    <div class="tabs" id="tabs">${[['fixtures','Fixtures & scores'],['teams','Teams & penalties'],['settings','Tournament']].map(([k,l])=>`<button data-k="${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>
+    <div class="tabs" id="tabs">${[['fixtures','Fixtures & scores'],['teams','Teams & groups'],['settings','Tournament']].map(([k,l])=>`<button data-k="${k}" class="${admTab===k?'on':''}">${l}</button>`).join('')}</div>
     <div id="tabBody"></div>
   </div>`;
   document.getElementById('tabs').addEventListener('click',e=>{ const k=e.target.dataset.k; if(k){ admTab=k; renderAdmin(); } });
@@ -761,32 +767,81 @@ function renderSettingsTab(){
   body.addEventListener('input', e=>{ const k=e.target.dataset.s; if(!k) return; S[k] = e.target.type==='number' ? (e.target.value===''?'':+e.target.value) : e.target.value; queueSave(); });
 }
 
+const LETTERS = 'ABCDEFGH';
+function groupCount(){
+  let n = parseInt(state.settings.groups,10);
+  if(!(n>=1)) n = Math.max(1, new Set(state.teams.map(t=>t.group).filter(Boolean)).size);
+  return Math.min(8, n);
+}
+function smallestGroup(n){
+  const c = {}; LETTERS.slice(0,n).split('').forEach(g=>c[g]=0);
+  state.teams.forEach(t=>{ if(t.group in c) c[t.group]++; });
+  return Object.keys(c).sort((a,b)=>c[a]-c[b]||a.localeCompare(b))[0];
+}
+function setGroupCount(n){
+  n = Math.max(1, Math.min(8, n)); state.settings.groups = n;
+  const valid = LETTERS.slice(0,n);
+  if(n===1) state.teams.forEach(t=>t.group='');
+  else {
+    state.teams.forEach(t=>{ if(!t.group || !valid.includes(t.group)) t.group=''; });
+    state.teams.filter(t=>!t.group).forEach(t=>t.group = smallestGroup(n));
+  }
+}
 function renderTeamsTab(){
   const body = document.getElementById('tabBody');
-  const groups = ['','A','B','C','D'];
+  const n = groupCount();
+  const letters = LETTERS.slice(0,n).split('');
+  const sizes = letters.map(g=>state.teams.filter(t=>t.group===g).length);
+  const uneven = n>1 && Math.max(...sizes)-Math.min(...sizes)>1;
   body.innerHTML = `
   <div class="card panel">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
-      <div><h3>Teams</h3><p class="sub" style="margin:0">Set the number of teams, their names and groups. Penalty points are deducted from a team’s total.</p></div>
-      <div style="display:flex;align-items:center;gap:12px"><span style="color:var(--mu);font-size:13px">Number of teams</span>
-        <div class="stepper"><button data-step="-1">−</button><b>${state.teams.length}</b><button data-step="1">+</button></div></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+      <div style="max-width:480px"><h3>Teams &amp; groups</h3><p class="sub" style="margin:0">Set how many teams and groups there are. New teams go into the smallest group. Penalty points are deducted from a team’s total.</p></div>
+      <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:10px"><span style="color:var(--mu);font-size:13px">Teams</span>
+          <div class="stepper"><button data-step="-1">−</button><b>${state.teams.length}</b><button data-step="1">+</button></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><span style="color:var(--mu);font-size:13px">Groups</span>
+          <div class="stepper"><button data-gstep="-1">−</button><b>${n}</b><button data-gstep="1">+</button></div></div>
+      </div>
     </div>
+    ${n>1 && state.teams.length?`<div class="gbar">
+      <span>${letters.map((g,i)=>`<b>Group ${g}</b> ${sizes[i]}`).join('<i>·</i>')}</span>
+      ${uneven?`<span class="warn">Groups are uneven</span>`:''}
+      <button class="btn sm" id="draw">Random draw</button>
+    </div>`:''}
     ${state.teams.length?`<div class="trow thead"><span></span><span>Team name</span><span>Group</span><span>Penalty pts</span><span class="pr">Penalty reason</span><span></span></div>`:''}
     ${state.teams.map(t=>`<div class="trow" data-t="${t.id}">
       ${crest(state,t.id)}
       <input class="in" data-f="name" value="${esc(t.name)}" placeholder="Team name">
-      <select class="in" data-f="group">${groups.map(g=>`<option value="${g}" ${(t.group||'')===g?'selected':''}>${g?'Group '+g:'No group'}</option>`).join('')}</select>
+      ${n>1?`<select class="in" data-f="group">${letters.map(g=>`<option value="${g}" ${t.group===g?'selected':''}>Group ${g}</option>`).join('')}</select>`
+           :`<span class="league">League</span>`}
       <input class="in tnum" data-f="penalty" type="number" min="0" value="${esc(t.penalty||0)}">
       <input class="in pr" data-f="penaltyNote" value="${esc(t.penaltyNote||'')}" placeholder="e.g. Late arrival">
       <button class="btn icon ghost dng" data-del="${t.id}" title="Remove team">✕</button>
     </div>`).join('') || `<div class="empty">No teams yet. Use + to add them.</div>`}
   </div>`;
   body.onclick = async e=>{
-    const step = e.target.dataset.step, del = e.target.dataset.del;
-    if(step==='1'){ state.teams.push({id:uid(),name:`Team ${state.teams.length+1}`,group:'',penalty:0,penaltyNote:''}); queueSave(); renderTeamsTab(); }
+    const b = e.target.closest('button'); if(!b) return;
+    const step = b.dataset.step, gstep = b.dataset.gstep, del = b.dataset.del;
+    if(step==='1'){ state.teams.push({id:uid(),name:`Team ${state.teams.length+1}`,group:n>1?smallestGroup(n):'',penalty:0,penaltyNote:''}); queueSave(); renderTeamsTab(); }
     if(step==='-1' && state.teams.length){ await removeTeam(state.teams[state.teams.length-1].id); }
+    if(gstep){
+      const next = n + +gstep; if(next<1||next>8) return;
+      if(next>Math.max(1,state.teams.length)){ toast('You need at least as many teams as groups'); return; }
+      const scored = state.matches.some(m=>m.stage==='Group' && m.status!=='upcoming');
+      if(scored && !(await confirmBox('Change number of groups?','Group matches already have scores. Changing groups will move teams around, so you should regenerate the group fixtures afterwards.','Change'))) return;
+      setGroupCount(next); queueSave(); renderTeamsTab();
+      toast(next===1?'Single league: all teams in one table':`${next} groups: regenerate fixtures to match`);
+    }
+    if(b.id==='draw'){
+      if(!(await confirmBox('Random draw?','Every team will be shuffled into the groups at random, as evenly as possible.','Draw',false))) return;
+      const ids = state.teams.map(t=>t.id).sort(()=>Math.random()-.5);
+      ids.forEach((id,i)=>{ team(state,id).group = letters[i % n]; });
+      queueSave(); renderTeamsTab(); toast('Groups drawn: regenerate fixtures to match');
+    }
     if(del) await removeTeam(del);
   };
+  body.onchange = e=>{ if(e.target.dataset.f==='group') renderTeamsTab(); };
   body.oninput = e=>{
     const row = e.target.closest('[data-t]'); const f = e.target.dataset.f; if(!row||!f) return;
     const t = team(state,row.dataset.t);
