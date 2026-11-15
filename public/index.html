@@ -266,6 +266,10 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .btn.dng.solid{background:var(--red);border-color:var(--red);color:#fff}
 .btn.dng.solid:hover{background:#b0361f}
 .stale{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;margin-bottom:18px;border-radius:12px;background:var(--goldd);border:1px solid rgba(181,118,11,.25);font-size:13.5px;color:var(--tx)}
+.kohint{margin:14px 0 0;font-size:13px;color:var(--mu)}
+.kohint b{color:var(--tx);font-weight:600}
+.pens{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 0 10px;font-size:13px;color:var(--gold);font-weight:500;border-bottom:1px solid var(--line)}
+.pens select{width:220px;padding:6px 9px;font-size:13px}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .toolbar .f{margin:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
@@ -347,7 +351,7 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
    In preview mode (window.__DEMO__) it uses in-memory sample data.
    ========================================================= */
 const DEMO = !!window.__DEMO__;
-const STAGES = ['Group','Quarter-final','Semi-final','Third place','Final','Friendly'];
+const STAGES = ['Group','Round of 16','Quarter-final','Semi-final','Third place','Final','Friendly'];
 const uid = () => Math.random().toString(36).slice(2,9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isNum = v => v !== '' && v !== null && v !== undefined && !isNaN(v);
@@ -356,7 +360,7 @@ function defaults(){
   return {
     settings:{title:'Inter-ISoc Brothers 5-a-Side',subtitle:'Charity Tournament',edition:'Week of Change',
       about:'Islamic Societies from across Ireland go head to head on the pitch, with every goal supporting this year’s Week of Change charity campaign.',
-      date:'',venue:'',startTime:'10:00',matchLength:15,pitches:2,groups:'',pointsWin:3,pointsDraw:1,qualify:2,donateUrl:''},
+      date:'',venue:'',startTime:'10:00',matchLength:15,pitches:2,groups:'',legs:1,knockouts:'on',thirdPlace:'no',koSig:'',pointsWin:3,pointsDraw:1,qualify:2,donateUrl:''},
     teams:[], matches:[], updatedAt:null
   };
 }
@@ -381,19 +385,16 @@ function demoData(){
   d.matches.forEach((m,i)=>{ if(i<res.length){ m.hs=res[i][0]; m.as=res[i][1]; m.status='ft'; } });
   d.matches[8].hs=1; d.matches[8].as=0; d.matches[8].status='live';
   d.matches[9].hs=0; d.matches[9].as=0; d.matches[9].status='live';
-  const last = d.matches[d.matches.length-1].time;
-  const t1 = addMin(last, d.settings.matchLength+15);
-  d.matches.push({id:uid(),time:t1,pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:'A1 v B2'});
-  d.matches.push({id:uid(),time:t1,pitch:'2',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:'B1 v A2'});
-  d.matches.push({id:uid(),time:addMin(t1,d.settings.matchLength+15),pitch:'1',stage:'Final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''});
+  d.matches = d.matches.concat(generateKnockouts(d));
+  d.settings.koSig = koPlan(d).sig;
   d.updatedAt = new Date().toISOString();
   return d;
 }
 
 const api = DEMO ? (() => {
-  let store = demoData(), admin = false;
+  let store = null, admin = false;
   return {
-    load: async () => structuredClone(store),
+    load: async () => structuredClone(store ??= demoData()),
     save: async d => { store = structuredClone(d); store.updatedAt = new Date().toISOString(); return {ok:true, updatedAt:store.updatedAt}; },
     session: async () => ({admin}),
     login: async (code) => { if(window.__DEMO_CODE__ && String(code||'').trim()===window.__DEMO_CODE__){admin=true;return {ok:true};} return {ok:false,error:'Incorrect access code.'}; },
@@ -412,15 +413,30 @@ function addMin(hhmm, mins){
   const [h,m] = (hhmm||'10:00').split(':').map(Number); const t = h*60+m+Number(mins||0);
   return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 }
-const STAGE_RANK = {'Group':0,'Friendly':0,'Quarter-final':1,'Semi-final':2,'Third place':3,'Final':4};
+const STAGE_RANK = {'Group':0,'Friendly':0,'Round of 16':1,'Quarter-final':2,'Semi-final':3,'Third place':4,'Final':5};
+const isKO = m => m.stage!=='Group' && m.stage!=='Friendly';
 const stageRank = m => STAGE_RANK[m.stage] ?? 0;
 const byTime = (a,b) => stageRank(a)-stageRank(b) || (+a.order||0)-(+b.order||0) || String(a.pitch).localeCompare(String(b.pitch),undefined,{numeric:true});
 const nextOrder = () => state.matches.reduce((m,x)=>Math.max(m, +x.order||0), 0) + 1;
 function team(d,id){ return d.teams.find(t=>t.id===id); }
 function tName(d,id,m){ const t = team(d,id); return t ? t.name : (m && m.label ? '' : 'TBD'); }
+const ORD = n => ({1:'1st',2:'2nd',3:'3rd'})[n] || n+'th';
+function matchNo(d,id){ return [...d.matches].sort(byTime).findIndex(m=>m.id===id)+1; }
+function srcLabel(d,src){
+  if(!src) return '';
+  if(src.t==='seed') return src.g ? `Group ${src.g} ${src.p===1?'winner':src.p===2?'runner-up':ORD(src.p)}` : `${ORD(src.p)} place`;
+  return `${src.t==='win'?'Winner':'Loser'} of Match ${matchNo(d,src.m)}`;
+}
 function sideNames(d,m){
   const lab = (!team(d,m.home)&&!team(d,m.away)&&m.label) ? m.label.split(/\s+v(?:s)?\s+/i) : null;
-  return [team(d,m.home)?tName(d,m.home):(lab?lab[0]:'TBD'), team(d,m.away)?tName(d,m.away):(lab?(lab[1]||'TBD'):'TBD')];
+  const side = (id,src,i) => team(d,id) ? tName(d,id) : src ? srcLabel(d,src) : lab ? (lab[i]||'TBD') : 'TBD';
+  return [side(m.home,m.hsrc,0), side(m.away,m.asrc,1)];
+}
+/* winner side of a finished match ('home' | 'away' | null), counting penalties in knockouts */
+function koWinner(m){
+  if(m.status!=='ft' || !isNum(m.hs) || !isNum(m.as)) return null;
+  if(+m.hs>+m.as) return 'home'; if(+m.as>+m.hs) return 'away';
+  return isKO(m) && (m.pw==='home'||m.pw==='away') ? m.pw : null;
 }
 function matchGroup(d,m){ if(m.stage!=='Group') return ''; const t = team(d,m.home)||team(d,m.away); return t?.group||''; }
 function groupsOf(d){ const g = [...new Set(d.teams.map(t=>t.group||''))].sort(); return g.length ? g : ['']; }
@@ -476,7 +492,9 @@ function generateFixtures(d){
       arr.splice(1,0,arr.pop());
     }
   });
-  const queue = rounds.flat(); const out = []; let time = S.startTime||'10:00';
+  const legs = +S.legs===2 ? 2 : 1;
+  const queue = rounds.flat().concat(legs===2 ? rounds.flat().map(([a,b])=>[b,a]) : []);
+  const out = []; let time = S.startTime||'10:00';
   let lastSlot = {}; // team -> slot index, to avoid back-to-back when possible
   let slot = 0;
   while(queue.length){
@@ -544,15 +562,74 @@ function sectionsOf(d, list){
   return out.filter(x=>x.list.length);
 }
 
+
+/* ---------- knockout bracket generation ---------- */
+function koPlan(d){
+  const S = d.settings; if(S.knockouts==='off') return null;
+  const gs = groupsOf(d); const sizes = gs.map(g=>d.teams.filter(t=>(t.group||'')===g).length);
+  let q = Math.max(0, parseInt(S.qualify,10)||0); q = Math.min(q, Math.min(...sizes));
+  if(q*gs.length < 2) return null;
+  const seeds = []; for(let p=1;p<=q;p++) gs.forEach(g=>seeds.push({t:'seed',g,p}));
+  let P = 2; while(P < seeds.length) P *= 2;
+  return {seeds, P, q, sig: gs.join(',')+'|'+q+'|'+(S.thirdPlace==='yes'?'3':'')};
+}
+const roundName = n => ({1:'Final',2:'Semi-final',4:'Quarter-final'})[n] || 'Round of 16';
+function seedOrder(P){ let o=[1,2]; while(o.length<P){ const n=o.length*2; o=o.flatMap(x=>[x,n+1-x]); } return o; }
+function generateKnockouts(d){
+  const plan = koPlan(d); if(!plan) return [];
+  const pitches = Math.max(1, +d.settings.pitches||1);
+  let entries = seedOrder(plan.P).map(k => k<=plan.seeds.length ? {...plan.seeds[k-1]} : null);
+  const out = []; let order = 1000;
+  const mk = (stage, hsrc, asrc, k) => ({id:uid(),order:order++,pitch:String((k%pitches)+1),stage,home:'',away:'',hs:'',as:'',status:'upcoming',label:'',pw:'',hsrc,asrc});
+  while(entries.length>1){
+    // avoid two teams from the same group meeting when both are known seeds
+    for(let i=0;i<entries.length;i+=2){
+      const a = entries[i], b = entries[i+1];
+      if(!a || !b || a.t!=='seed' || b.t!=='seed' || !a.g || a.g!==b.g) continue;
+      for(let j=0;j<entries.length;j+=2){
+        const c = entries[j], e = entries[j+1];
+        if(j===i || !c || !e) continue;
+        if(c.g!==b.g && a.g!==e.g){ entries[i+1] = e; entries[j+1] = b; break; }
+      }
+    }
+    const stage = roundName(entries.length/2), next = []; let k = 0;
+    for(let i=0;i<entries.length;i+=2){
+      const a = entries[i], b = entries[i+1];
+      if(a && b){ const m = mk(stage,a,b,k++); out.push(m); next.push({t:'win',m:m.id}); }
+      else next.push(a||b);
+    }
+    entries = next;
+  }
+  const semis = out.filter(m=>m.stage==='Semi-final');
+  if(d.settings.thirdPlace==='yes' && semis.length===2) out.push(mk('Third place',{t:'lose',m:semis[0].id},{t:'lose',m:semis[1].id},0));
+  return out;
+}
+/* Fill knockout slots from final group tables and earlier knockout results */
+function resolveKnockouts(d){
+  const st = standings(d); let changed = false;
+  const done = {};
+  const groupDone = g => done[g] ??= (()=>{ const gm = d.matches.filter(m=>m.stage==='Group' && (team(d,m.home)?.group||'')===g); return gm.length>0 && gm.every(m=>m.status==='ft'); })();
+  [...d.matches].sort(byTime).forEach(m=>{
+    [['home','hsrc'],['away','asrc']].forEach(([side,key])=>{
+      const src = m[key]; if(!src) return;
+      let v = '';
+      if(src.t==='seed'){ if(groupDone(src.g||'')){ const r = st.find(x=>x.group===(src.g||''))?.rows[src.p-1]; v = r ? r.t.id : ''; } }
+      else { const x = d.matches.find(y=>y.id===src.m); const w = x && koWinner(x); if(w) v = src.t==='win' ? x[w] : x[w==='home'?'away':'home']; }
+      if(m[side]!==v){ m[side] = v; changed = true; }
+    });
+  });
+  return changed;
+}
+
 /* ---------- knockout bracket ---------- */
-const KO_ROUNDS = ['Quarter-final','Semi-final','Final'];
+const KO_ROUNDS = ['Round of 16','Quarter-final','Semi-final','Final'];
 function bracketCard(d,m,n){
   const live=m.status==='live', ft=m.status==='ft', has=(live||ft)&&isNum(m.hs)&&isNum(m.as);
   const [hn,an] = sideNames(d,m);
-  const hw = ft&&has&&+m.hs>+m.as, aw = ft&&has&&+m.as>+m.hs;
+  const w = koWinner(m), hw = w==='home', aw = w==='away';
   const row = (id,name,sc,win,lose)=>`<div class="bk-t ${win?'win':''} ${lose?'lose':''}">${crest(d,id)}<span class="bk-n">${esc(name)}</span><b class="tnum">${has?esc(sc):''}</b></div>`;
   return `<div class="bk-card ${live?'live':''}">
-    <div class="bk-meta"><span>Match ${n}${m.pitch?' · Pitch '+esc(m.pitch):''}</span>${live?`<span class="tag live"><span class="dot"></span>Live</span>`:ft?`<span class="tag ft">FT</span>`:''}</div>
+    <div class="bk-meta"><span>Match ${n}${m.pitch?' · Pitch '+esc(m.pitch):''}</span>${live?`<span class="tag live"><span class="dot"></span>Live</span>`:ft?`<span class="tag ft">${has&&+m.hs===+m.as&&w?'Pens':'FT'}</span>`:''}</div>
     ${row(m.home,hn,m.hs,hw,aw)}${row(m.away,an,m.as,aw,hw)}
   </div>`;
 }
@@ -562,7 +639,7 @@ function bracketHTML(d, list, num){
   if(!rounds.length && !third.length) return '';
   const fin = list.find(m=>m.stage==='Final');
   let champ = '';
-  if(fin && fin.status==='ft' && isNum(fin.hs) && +fin.hs!==+fin.as){ champ = +fin.hs>+fin.as ? fin.home : fin.away; }
+  if(fin && koWinner(fin)){ champ = fin[koWinner(fin)]; }
   const cols = rounds.map((r,ri)=>{
     const next = rounds[ri+1];
     const paired = next && r.ms.length===next.ms.length*2;
@@ -727,7 +804,7 @@ async function exportResults(btn){
     const done = ms.filter(m=>m.status==='ft' && isNum(m.hs) && isNum(m.as));
     const goals = done.reduce((t,m)=>t+ +m.hs + +m.as,0);
     const nm = id => tName(d,id);
-    const winner = m => +m.hs>+m.as ? nm(m.home) : +m.as>+m.hs ? nm(m.away) : 'Draw';
+    const winner = m => { const w = koWinner(m); return w ? nm(m[w]) + (+m.hs===+m.as ? ' (pens)' : '') : 'Draw'; };
     const grp = m => matchGroup(d,m) ? 'Group '+matchGroup(d,m) : '';
     const margin = m => Math.abs(+m.hs - +m.as);
     const biggest = [...done].sort((a,b)=>margin(b)-margin(a)||(+b.hs + +b.as)-(+a.hs + +a.as))[0];
@@ -813,12 +890,12 @@ function renderLogin(err){
   document.getElementById('loginForm').addEventListener('submit', async e=>{
     e.preventDefault(); const f = new FormData(e.target);
     const r = await api.login(f.get('code'));
-    if(r.ok){ state = normalize(await api.load()); renderAdmin(); } else renderLogin(r.error);
+    if(r.ok){ state = normalize(await api.load()); if(syncFixtures()) queueSave(); renderAdmin(); } else renderLogin(r.error);
   });
 }
 
-function teamOptions(sel){
-  return `<option value="">TBD</option>`+[...state.teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name||'Unnamed team')}</option>`).join('');
+function teamOptions(sel, emptyLabel){
+  return `<option value="">${esc(emptyLabel||'TBD')}</option>`+[...state.teams].sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${t.id}" ${t.id===sel?'selected':''}>${esc(t.name||'Unnamed team')}</option>`).join('');
 }
 
 function renderAdmin(){
@@ -851,8 +928,8 @@ function renderSettingsTab(){
     <div class="g2">${fld('title','Tournament name')}${fld('edition','Campaign / edition')}${fld('subtitle','Subtitle')}${fld('date','Date','date')}${fld('venue','Venue')}${fld('donateUrl','Donation link (optional)','url','placeholder="https://"')}</div>
     <label class="f"><span>About</span><textarea class="in" data-s="about" rows="3">${esc(S.about)}</textarea></label>
   </div>
-  <div class="card panel"><h3>Rules &amp; schedule</h3><p class="sub">Used for the standings and the fixture generator.</p>
-    <div class="g4">${fld('pointsWin','Points for a win','number','min="0"')}${fld('pointsDraw','Points for a draw','number','min="0"')}${fld('qualify','Teams advancing per group','number','min="0"')}${fld('pitches','Pitches','number','min="1"')}</div>
+  <div class="card panel"><h3>Points</h3><p class="sub">Used for the standings. Pitches, knockouts and home-and-away are set in Fixtures &amp; scores.</p>
+    <div class="g4">${fld('pointsWin','Points for a win','number','min="0"')}${fld('pointsDraw','Points for a draw','number','min="0"')}</div>
   </div>
   <div class="card panel danger">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">
@@ -887,20 +964,40 @@ function fixturesStale(){
   const gm = state.matches.filter(m=>m.stage==='Group');
   if(state.teams.length<2) return gm.length>0;
   const ids = new Set(state.teams.map(t=>t.id));
-  const pairs = new Set();
+  const legs = +state.settings.legs===2 ? 2 : 1;
+  const pairs = {};
   for(const m of gm){
     if(!ids.has(m.home)||!ids.has(m.away)||m.home===m.away) return true;
     if((team(state,m.home).group||'')!==(team(state,m.away).group||'')) return true;
-    pairs.add([m.home,m.away].sort().join('|'));
+    const k = [m.home,m.away].sort().join('|'); pairs[k] = (pairs[k]||0)+1;
   }
   const expected = groupsOf(state).reduce((t,g)=>{ const k=state.teams.filter(x=>(x.group||'')===g).length; return t+k*(k-1)/2; },0);
-  return gm.length!==expected || pairs.size!==expected;
+  return gm.length!==expected*legs || Object.keys(pairs).length!==expected || Object.values(pairs).some(c=>c!==legs);
+}
+function koStale(){
+  const plan = koPlan(state);
+  const auto = state.matches.filter(m=>isKO(m) && (m.hsrc||m.asrc));
+  if(!plan) return auto.length>0;
+  return state.settings.koSig!==plan.sig || !auto.length;
+}
+const koStarted = () => state.matches.some(m=>isKO(m) && m.status!=='upcoming');
+function syncKnockouts(force){
+  if(!force && (!koStale() || koStarted())) return false;
+  const plan = koPlan(state);
+  state.matches = state.matches.filter(m=>!isKO(m)).concat(generateKnockouts(state));
+  state.settings.koSig = plan ? plan.sig : '';
+  resolveKnockouts(state);
+  return true;
 }
 function syncFixtures(){
-  if(!fixturesStale()) return false;
-  if(state.matches.some(m=>m.stage==='Group' && m.status!=='upcoming')) return false;
-  state.matches = state.matches.filter(m=>m.stage!=='Group').concat(state.teams.length>=2 ? generateFixtures(state) : []);
-  return true;
+  let r = false;
+  if(fixturesStale() && !state.matches.some(m=>m.stage==='Group' && m.status!=='upcoming')){
+    state.matches = state.matches.filter(m=>m.stage!=='Group').concat(state.teams.length>=2 ? generateFixtures(state) : []);
+    r = true;
+  }
+  if(syncKnockouts()) r = true;
+  resolveKnockouts(state);
+  return r;
 }
 const LETTERS = 'ABCDEFGH';
 function groupCount(){
@@ -1016,14 +1113,22 @@ function renderFixturesTab(){
   const shown = ms.map((m,i)=>({m,i})).filter(({m})=>admFxGroup==='all' || fkey(m)===admFxGroup);
   body.innerHTML = `
   <div class="card panel">
-    <h3>Generate group fixtures</h3>
-    <p class="sub">Creates a round-robin within each group in order of play, spread across your pitches. Existing group-stage matches are replaced; knockout matches are kept.</p>
+    <h3>Fixtures setup</h3>
+    <p class="sub">Group games are a round-robin inside each group. The knockout bracket is built from the group tables and fills itself in as results come in. Changes apply straight away until a game has a score.</p>
     <div class="toolbar">
-      <label class="f"><span>Pitches</span><input class="in" type="number" min="1" id="gPitch" value="${esc(S.pitches)}" style="width:90px"></label>
-      <button class="btn pri" id="gen">Generate fixtures</button>
+      <label class="f"><span>Pitches</span><input class="in" type="number" min="1" data-gs="pitches" value="${esc(S.pitches)}" style="width:80px"></label>
+      <label class="f"><span>Each pair of teams plays</span><select class="in" data-gs="legs" style="width:190px"><option value="1" ${+S.legs!==2?'selected':''}>Once</option><option value="2" ${+S.legs===2?'selected':''}>Twice (home &amp; away)</option></select></label>
+      <label class="f"><span>Knockouts</span><select class="in" data-gs="knockouts" style="width:110px"><option value="on" ${S.knockouts!=='off'?'selected':''}>On</option><option value="off" ${S.knockouts==='off'?'selected':''}>Off</option></select></label>
+      <label class="f"><span>Teams through per group</span><input class="in" type="number" min="1" data-gs="qualify" value="${esc(S.qualify)}" style="width:110px" ${S.knockouts==='off'?'disabled':''}></label>
+      <label class="f"><span>Third-place match</span><select class="in" data-gs="thirdPlace" style="width:110px" ${S.knockouts==='off'?'disabled':''}><option value="no" ${S.thirdPlace!=='yes'?'selected':''}>No</option><option value="yes" ${S.thirdPlace==='yes'?'selected':''}>Yes</option></select></label>
+      <button class="btn pri" id="gen">Regenerate all fixtures</button>
     </div>
+    <p class="kohint">${(()=>{ const pl = koPlan(state); if(state.settings.knockouts==='off') return 'No knockout stage: the group table decides the winner.'; if(!pl) return 'Knockouts need at least 2 teams going through.';
+      const rounds=[]; for(let n=pl.P/2;n>=1;n/=2) rounds.push(roundName(n)==='Final'?'Final':roundName(n)+'s');
+      const byes = pl.P-pl.seeds.length; const gm = state.matches.filter(m=>m.stage==='Group').length;
+      return `<b>${gm} group game${gm===1?'':'s'}</b> · <b>${pl.seeds.length} teams</b> reach the knockouts${byes?` (${byes} bye${byes>1?'s':''} for the top seeds)`:''}: ${rounds.join(' → ')}${state.settings.thirdPlace==='yes'&&pl.P>=4?' + third-place match':''}`; })()}</p>
   </div>
-  ${fixturesStale()?`<div class="stale"><div><b>Group fixtures are out of date.</b> Teams or groups have changed since these fixtures were made, and some group matches already have scores.</div><button class="btn pri sm" id="regen">Regenerate group fixtures</button></div>`:''}
+  ${fixturesStale()||(koStale()&&koStarted())?`<div class="stale"><div><b>Fixtures are out of date.</b> Teams, groups or settings have changed since these fixtures were made, and some matches already have scores.</div><button class="btn pri sm" id="regen">Regenerate all fixtures</button></div>`:''}
   <div class="card panel">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
       <div><h3>Fixtures &amp; scores</h3><p class="sub" style="margin:0">Edit any field. Set status to <b>Live</b> during a match and <b>Full time</b> when it ends. Only full-time group matches count in the table.</p></div>
@@ -1034,26 +1139,35 @@ function renderFixturesTab(){
       <span class="mno tnum">#${i+1}</span>
       <input class="in" data-f="pitch" value="${esc(m.pitch)}" placeholder="Pitch" title="Pitch">
       <select class="in" data-f="stage">${STAGES.map(s=>`<option ${m.stage===s?'selected':''}>${s}</option>`).join('')}</select>
-      <select class="in h" data-f="home">${teamOptions(m.home)}</select>
+      <select class="in h" data-f="home" title="${esc(srcLabel(state,m.hsrc))}">${teamOptions(m.home, m.hsrc?srcLabel(state,m.hsrc):'')}</select>
       <input class="in sc tnum" data-f="hs" type="number" min="0" value="${esc(m.hs)}" placeholder="–">
       <span class="dash">:</span>
       <input class="in sc tnum" data-f="as" type="number" min="0" value="${esc(m.as)}" placeholder="–">
-      <select class="in a" data-f="away">${teamOptions(m.away)}</select>
+      <select class="in a" data-f="away" title="${esc(srcLabel(state,m.asrc))}">${teamOptions(m.away, m.asrc?srcLabel(state,m.asrc):'')}</select>
       <select class="in" data-f="status">${[['upcoming','Upcoming'],['live','Live'],['ft','Full time']].map(([v,l])=>`<option value="${v}" ${m.status===v?'selected':''}>${l}</option>`).join('')}</select>
       <button class="btn icon ghost dng" data-del="${m.id}" title="Delete match">✕</button>
-    </div>`).join(''):`<div class="empty" style="margin-top:14px">No matches in this filter.</div>`):`<div class="empty" style="margin-top:14px">No fixtures yet. Add teams, then generate fixtures or add matches manually.</div>`}
+    </div>${isKO(m) && m.status==='ft' && isNum(m.hs) && +m.hs===+m.as ? `<div class="pens" data-m="${m.id}"><span>Level at full time. Who won on penalties?</span>
+      <select class="in" data-f="pw"><option value="">Choose…</option><option value="home" ${m.pw==='home'?'selected':''}>${esc(sideNames(state,m)[0])}</option><option value="away" ${m.pw==='away'?'selected':''}>${esc(sideNames(state,m)[1])}</option></select></div>`:''}`).join(''):`<div class="empty" style="margin-top:14px">No matches in this filter.</div>`):`<div class="empty" style="margin-top:14px">No fixtures yet. Add teams, then generate fixtures or add matches manually.</div>`}
   </div>`;
 
   document.getElementById('fxGrp')?.addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(b){ admFxGroup=b.dataset.g; renderFixturesTab(); } });
   document.getElementById('regen')?.addEventListener('click', ()=>document.getElementById('gen').click());
   document.getElementById('gen').onclick = async()=>{
-    S.pitches = +document.getElementById('gPitch').value || S.pitches;
     if(state.teams.length<2){ toast('Add at least two teams first'); return; }
-    const existing = state.matches.filter(m=>m.stage==='Group');
-    if(existing.some(m=>m.status!=='upcoming') && !(await confirmBox('Replace group fixtures?','Some group matches already have scores. Generating will remove them.','Replace'))) return;
-    state.matches = state.matches.filter(m=>m.stage!=='Group').concat(generateFixtures(state));
-    queueSave(); renderFixturesTab(); toast('Group fixtures generated');
+    if(state.matches.some(m=>m.status!=='upcoming') && !(await confirmBox('Regenerate all fixtures?','Some matches already have scores. Regenerating will remove all fixtures and scores.','Regenerate'))) return;
+    state.matches = state.matches.filter(m=>m.stage==='Friendly').concat(generateFixtures(state));
+    syncKnockouts(true);
+    queueSave(); renderFixturesTab(); toast('Fixtures generated');
   };
+  body.querySelectorAll('[data-gs]').forEach(el=>el.addEventListener('change', ()=>{
+    const k = el.dataset.gs; S[k] = el.type==='number' ? Math.max(1, +el.value||1) : (k==='legs' ? +el.value : el.value);
+    const before = state.matches.length;
+    const r = syncFixtures();
+    if(!r && k==='pitches' && !state.matches.some(m=>m.status!=='upcoming')){ state.matches = state.matches.filter(m=>m.stage!=='Group').concat(generateFixtures(state)); syncKnockouts(true); }
+    queueSave(); renderFixturesTab();
+    if(state.matches.some(m=>m.status!=='upcoming') && (fixturesStale()||koStale())) toast('Saved. Regenerate fixtures to apply it');
+    else toast('Fixtures updated');
+  }));
   const lastTime = () => { const s=[...state.matches].sort(byTime); return s.length ? addMin(s[s.length-1].time, S.matchLength) : S.startTime; };
   document.getElementById('addM').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),order:nextOrder(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
   document.getElementById('addKO').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),order:nextOrder(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
@@ -1070,11 +1184,22 @@ function renderFixturesTab(){
     m[f] = v;
     if((f==='hs'||f==='as') && m.status==='upcoming' && v!=='') { m.status='live'; row.querySelector('[data-f=status]').value='live'; row.classList.add('live'); }
     if(f==='status'){ if(v!=='upcoming'){ if(m.hs==='') m.hs=0; if(m.as==='') m.as=0; } row.classList.toggle('live', v==='live'); row.querySelector('[data-f=hs]').value=m.hs; row.querySelector('[data-f=as]').value=m.as; }
+    if(f==='home') delete m.hsrc;
+    if(f==='away') delete m.asrc;
+    if(resolveKnockouts(state)) koDirty = true;
     queueSave();
     if(rerender) renderFixturesTab();
   };
-  body.oninput = e => { if(e.target.tagName==='INPUT') upd(e,false); };
-  body.onchange = e => { if(e.target.tagName==='SELECT') upd(e, admFxGroup!=='all' && ['home','away','stage'].includes(e.target.dataset.f)); if(e.target.dataset.f==='time') renderFixturesTab(); };
+  let koDirty = false;
+  body.oninput = e => { if(e.target.tagName==='INPUT' && !e.target.dataset.gs) upd(e,false); };
+  body.onchange = e => {
+    if(e.target.dataset.gs) return;
+    const row = e.target.closest('[data-m]'); const m = row && state.matches.find(x=>x.id===row.dataset.m);
+    if(e.target.tagName==='SELECT') upd(e, false);
+    const needs = koDirty || (admFxGroup!=='all' && ['home','away','stage'].includes(e.target.dataset.f)) || (m && isKO(m) && ['hs','as','status','pw'].includes(e.target.dataset.f));
+    koDirty = false;
+    if(needs) renderFixturesTab();
+  };
 }
 
 /* =========================================================
@@ -1090,7 +1215,7 @@ async function route(){
   if(admin){
     window.scrollTo(0,0);
     const s = await api.session();
-    if(s.admin){ state = normalize(await api.load()); renderAdmin(); } else renderLogin();
+    if(s.admin){ state = normalize(await api.load()); if(syncFixtures()) queueSave(); renderAdmin(); } else renderLogin();
   } else {
     try{ state = normalize(await api.load()); }catch(e){ /* keep last good state */ }
     renderPublic();

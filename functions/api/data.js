@@ -21,6 +21,10 @@ export async function onRequestPut({ request, env }) {
 
   const str = (v, n = 120) => String(v ?? '').slice(0, n);
   const score = v => (v === '' || v === null || v === undefined) ? '' : Math.max(0, Math.min(99, parseInt(v, 10) || 0));
+  const src = x => (x && typeof x === 'object') ? {
+    t: ['seed', 'win', 'lose'].includes(x.t) ? x.t : 'seed', g: str(x.g, 4),
+    p: Math.max(1, Math.min(16, parseInt(x.p, 10) || 1)), m: str(x.m, 20),
+  } : null;
   const clean = {
     settings: Object.fromEntries(Object.entries(d.settings).slice(0, 40).map(([k, v]) => [str(k, 40), typeof v === 'number' ? v : str(v, 600)])),
     teams: d.teams.slice(0, 64).map(t => ({
@@ -31,6 +35,8 @@ export async function onRequestPut({ request, env }) {
       id: str(m.id, 20), order: Math.max(0, Math.min(9999, parseInt(m.order, 10) || 0)), time: str(m.time, 5), pitch: str(m.pitch, 12), stage: str(m.stage, 24),
       home: str(m.home, 20), away: str(m.away, 20), hs: score(m.hs), as: score(m.as),
       status: ['upcoming', 'live', 'ft'].includes(m.status) ? m.status : 'upcoming', label: str(m.label, 60),
+      pw: ['home', 'away'].includes(m.pw) ? m.pw : '',
+      hsrc: src(m.hsrc), asrc: src(m.asrc),
     })),
     updatedAt: new Date().toISOString(),
   };
