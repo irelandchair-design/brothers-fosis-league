@@ -530,11 +530,13 @@ function renderPublic(){
     <section class="blk" style="padding-top:44px"><div class="wrap">
       <a href="#" class="back">← Back to overview</a>
       <span class="eyebrow" style="margin-top:18px;display:flex">${esc([S.edition,S.subtitle].filter(Boolean).join(' · '))}</span>
-      <div class="sh" style="margin-top:12px"><div><h2 style="font-size:44px">Results</h2><p>${played.length} of ${ms.length} matches played · ${goals} goals. Most recent first.</p></div></div>
+      <div class="sh" style="margin-top:12px"><div><h2 style="font-size:44px">Results</h2><p>${played.length} of ${ms.length} matches played · ${goals} goals. Most recent first.</p></div>
+        ${ms.length?`<button class="btn pri" id="dlRes">${DL_ICON} Download results (Excel)</button>`:''}</div>
       ${rStages.length?rStages.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
         :`<div class="empty">No results yet. Finished matches will appear here.</div>`}
     </div></section>
     ${footer}`;
+    document.getElementById('dlRes')?.addEventListener('click', e=>exportResults(e.currentTarget));
     return;
   }
 
@@ -606,6 +608,78 @@ function renderPublic(){
   ${footer}`;
 }
 
+
+/* =========================================================
+   Excel export (SheetJS loaded on demand from cdnjs)
+   ========================================================= */
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((res,rej)=>{ const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload=()=>res(window.XLSX); sc.onerror=()=>rej(new Error('Could not load the Excel library')); document.head.appendChild(sc); });
+}
+async function exportResults(btn){
+  const old = btn ? btn.innerHTML : '';
+  if(btn){ btn.disabled = true; btn.textContent = 'Preparing…'; }
+  try{
+    const XLSX = await loadXLSX();
+    const d = state, S = d.settings, ms = [...d.matches].sort(byTime);
+    const num = new Map(ms.map((m,i)=>[m.id,i+1]));
+    const st = standings(d), rows = st.flatMap(g=>g.rows);
+    const done = ms.filter(m=>m.status==='ft' && isNum(m.hs) && isNum(m.as));
+    const goals = done.reduce((t,m)=>t+ +m.hs + +m.as,0);
+    const nm = id => tName(d,id);
+    const winner = m => +m.hs>+m.as ? nm(m.home) : +m.as>+m.hs ? nm(m.away) : 'Draw';
+    const grp = m => matchGroup(d,m) ? 'Group '+matchGroup(d,m) : '';
+    const margin = m => Math.abs(+m.hs - +m.as);
+    const biggest = [...done].sort((a,b)=>margin(b)-margin(a)||(+b.hs + +b.as)-(+a.hs + +a.as))[0];
+    const highest = [...done].sort((a,b)=>(+b.hs + +b.as)-(+a.hs + +a.as))[0];
+    const fin = done.find(m=>m.stage==='Final');
+    const line = m => m ? `${nm(m.home)} ${m.hs}–${m.as} ${nm(m.away)} (Match ${num.get(m.id)})` : '–';
+    const bestAttack = [...rows].sort((a,b)=>b.gf-a.gf)[0], bestDef = [...rows].filter(r=>r.p).sort((a,b)=>a.ga/a.p-b.ga/b.p)[0];
+    const pens = d.teams.filter(t=>+t.penalty>0);
+
+    const summary = [
+      [S.title], [[S.edition,S.subtitle].filter(Boolean).join(' · ')], [],
+      ['Date', fmtDate(S.date)||'–'], ['Venue', S.venue||'–'], ['Hosted by','UCD Islamic Society'], ['In aid of','Week of Change'], [],
+      ['Teams', d.teams.length], ['Groups', st.filter(g=>g.group).length || 1], ['Matches played', `${done.length} of ${ms.length}`],
+      ['Goals scored', goals], ['Average goals per match', done.length ? +(goals/done.length).toFixed(2) : 0],
+      ['Biggest win', biggest && margin(biggest) ? line(biggest) : '–'], ['Highest-scoring match', highest ? line(highest) : '–'],
+      ['Most goals scored', bestAttack && bestAttack.gf ? `${bestAttack.t.name} (${bestAttack.gf})` : '–'],
+      ['Best defence (conceded per game)', bestDef ? `${bestDef.t.name} (${(bestDef.ga/bestDef.p).toFixed(2)})` : '–'],
+      ['Penalty points issued', pens.reduce((t,x)=>t+ +x.penalty,0)],
+      ...(fin ? [[], ['Champions', winner(fin)], ['Runners-up', winner(fin)==='Draw' ? '–' : (winner(fin)===nm(fin.home) ? nm(fin.away) : nm(fin.home))], ['Final score', line(fin)]] : []),
+      [], ['Scoring', `${+S.pointsWin||3} pts win, ${+S.pointsDraw||1} pt draw, penalty points deducted`],
+      ['Exported', new Date().toLocaleString('en-IE')]
+    ];
+    const teams = [['Team','Group','Penalty points','Penalty reason']].concat(
+      [...d.teams].sort((a,b)=>(a.group||'').localeCompare(b.group||'')||a.name.localeCompare(b.name))
+        .map(t=>[t.name, t.group?'Group '+t.group:'', +t.penalty||0, t.penaltyNote||'']));
+    const table = [['Group','Pos','Team','Played','Won','Drawn','Lost','Goals for','Goals against','Goal difference','Penalty pts','Points','Form (last 5)']];
+    st.forEach(g=>g.rows.forEach((r,i)=>table.push([g.group?'Group '+g.group:'', i+1, r.t.name, r.p, r.w, r.d, r.l, r.gf, r.ga, r.gd, r.pen ? -r.pen : 0, r.pts, r.form.join(' ')])));
+    const results = [['Match','Stage','Group','Pitch','Home team','Home score','Away score','Away team','Winner']].concat(
+      done.map(m=>[num.get(m.id), m.stage, grp(m), m.pitch, nm(m.home), +m.hs, +m.as, nm(m.away), winner(m)]));
+    const remaining = [['Match','Stage','Group','Pitch','Home team','Away team','Status','Current score']].concat(
+      ms.filter(m=>m.status!=='ft').map(m=>{ const [h,a]=sideNames(d,m); return [num.get(m.id), m.stage, grp(m), m.pitch, h, a, m.status==='live'?'Live':'Upcoming', m.status==='live'?`${m.hs}–${m.as}`:'']; }));
+    const all = [['Match','Stage','Group','Pitch','Home team','Home score','Away score','Away team','Status']].concat(
+      ms.map(m=>{ const [h,a]=sideNames(d,m); const sc=m.status!=='upcoming'&&isNum(m.hs); return [num.get(m.id), m.stage, grp(m), m.pitch, h, sc?+m.hs:'', sc?+m.as:'', a, m.status==='ft'?'Full time':m.status==='live'?'Live':'Upcoming']; }));
+
+    const wb = XLSX.utils.book_new();
+    const add = (name, aoa, widths) => { const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = widths.map(w=>({wch:w})); XLSX.utils.book_append_sheet(wb, ws, name); };
+    add('Summary', summary, [32,60]);
+    add('Teams', teams, [28,10,15,30]);
+    add('Standings', table, [10,6,28,8,6,8,6,10,14,16,12,8,14]);
+    add('Results', results, [7,14,10,7,26,11,11,26,26]);
+    add('Remaining fixtures', remaining, [7,14,10,7,26,26,10,14]);
+    add('All matches', all, [7,14,10,7,26,11,11,26,11]);
+    const file = `${(S.title||'tournament').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')}-results.xlsx`;
+    XLSX.writeFile(wb, file);
+    toast('Download started');
+  }catch(e){ toast(e.message||'Download failed'); }
+  finally{ if(btn){ btn.disabled=false; btn.innerHTML=old; } }
+}
+const DL_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
+
 /* =========================================================
    Admin view
    ========================================================= */
@@ -655,6 +729,7 @@ function renderAdmin(){
       <div><span class="eyebrow">Organiser dashboard</span><h2 style="margin-top:10px">${esc(S.title)}</h2></div>
       <span class="sp"></span>
       <span class="save" id="saveInd"><i></i>All changes saved</span>
+      <button class="btn" id="dlAdm">${DL_ICON} Download results</button>
       <a class="btn" href="#">View live site</a>
       <button class="btn ghost" id="logout">Sign out</button>
     </div>
@@ -662,6 +737,7 @@ function renderAdmin(){
     <div id="tabBody"></div>
   </div>`;
   document.getElementById('tabs').addEventListener('click',e=>{ const k=e.target.dataset.k; if(k){ admTab=k; renderAdmin(); } });
+  document.getElementById('dlAdm').addEventListener('click', e=>exportResults(e.currentTarget));
   document.getElementById('logout').addEventListener('click', async()=>{ await api.logout(); location.hash=''; });
   ({fixtures:renderFixturesTab, teams:renderTeamsTab, settings:renderSettingsTab})[admTab]();
   setSave(saveState);
