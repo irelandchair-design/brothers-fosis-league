@@ -1,2 +1,2 @@
-ADMIN_CODE=goatstappen
+ADMIN_CODE=your-access-code
 SESSION_SECRET=local-dev-secret-change-me

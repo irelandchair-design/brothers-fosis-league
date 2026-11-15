@@ -35,7 +35,7 @@ lib/auth.js              signed-cookie auth helpers
 5. **Settings → Variables and Secrets** (Production), add these two, both as **Secret**:
    | Name | Value |
    |---|---|
-      | `ADMIN_CODE` | `goatstappen` |
+      | `ADMIN_CODE` | your organiser access code |
    | `SESSION_SECRET` | a long random string (e.g. `openssl rand -hex 32`) |
 6. **Deployments → Retry deployment** (bindings and secrets only apply to new deploys).
 7. Visit `https://<project>.pages.dev/admin`, sign in, add your teams, and generate fixtures.
