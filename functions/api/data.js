@@ -28,7 +28,7 @@ export async function onRequestPut({ request, env }) {
       penalty: Math.max(0, Math.min(99, parseInt(t.penalty, 10) || 0)), penaltyNote: str(t.penaltyNote, 120),
     })),
     matches: d.matches.slice(0, 400).map(m => ({
-      id: str(m.id, 20), time: str(m.time, 5), pitch: str(m.pitch, 12), stage: str(m.stage, 24),
+      id: str(m.id, 20), order: Math.max(0, Math.min(9999, parseInt(m.order, 10) || 0)), time: str(m.time, 5), pitch: str(m.pitch, 12), stage: str(m.stage, 24),
       home: str(m.home, 20), away: str(m.away, 20), hs: score(m.hs), as: score(m.as),
       status: ['upcoming', 'live', 'ft'].includes(m.status) ? m.status : 'upcoming', label: str(m.label, 60),
     })),

@@ -233,6 +233,7 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .ritem span{display:block;color:var(--mu);font-size:13px}
 .btn.dng.solid{background:var(--red);border-color:var(--red);color:#fff}
 .btn.dng.solid:hover{background:#b0361f}
+.stale{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;margin-bottom:18px;border-radius:12px;background:var(--goldd);border:1px solid rgba(181,118,11,.25);font-size:13.5px;color:var(--tx)}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .toolbar .f{margin:0}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu)}
@@ -329,6 +330,10 @@ function defaults(){
 }
 function normalize(d){
   const base = defaults(); d = d || {};
+  if(Array.isArray(d.matches) && d.matches.some(m=>!(+m.order>0))){
+    [...d.matches].sort((a,b)=>(a.time||'').localeCompare(b.time||'')||String(a.pitch).localeCompare(String(b.pitch),undefined,{numeric:true}))
+      .forEach((m,i)=>{ m.order = i+1; });
+  }
   return {settings:{...base.settings,...(d.settings||{})}, teams:Array.isArray(d.teams)?d.teams:[], matches:Array.isArray(d.matches)?d.matches:[], updatedAt:d.updatedAt||null};
 }
 
@@ -375,7 +380,10 @@ function addMin(hhmm, mins){
   const [h,m] = (hhmm||'10:00').split(':').map(Number); const t = h*60+m+Number(mins||0);
   return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 }
-const byTime = (a,b) => (a.time||'').localeCompare(b.time||'') || String(a.pitch).localeCompare(String(b.pitch),undefined,{numeric:true});
+const STAGE_RANK = {'Group':0,'Friendly':0,'Quarter-final':1,'Semi-final':2,'Third place':3,'Final':4};
+const stageRank = m => STAGE_RANK[m.stage] ?? 0;
+const byTime = (a,b) => stageRank(a)-stageRank(b) || (+a.order||0)-(+b.order||0) || String(a.pitch).localeCompare(String(b.pitch),undefined,{numeric:true});
+const nextOrder = () => state.matches.reduce((m,x)=>Math.max(m, +x.order||0), 0) + 1;
 function team(d,id){ return d.teams.find(t=>t.id===id); }
 function tName(d,id,m){ const t = team(d,id); return t ? t.name : (m && m.label ? '' : 'TBD'); }
 function sideNames(d,m){
@@ -451,7 +459,7 @@ function generateFixtures(d){
       if(picked.length>=pitches) break;
     }
     picked.sort((x,y)=>y-x).map(i=>queue.splice(i,1)[0]).reverse().forEach((pr,k)=>{
-      out.push({id:uid(),time,pitch:String(k+1),stage:'Group',home:pr[0],away:pr[1],hs:'',as:'',status:'upcoming',label:''});
+      out.push({id:uid(),order:out.length+1,time,pitch:String(k+1),stage:'Group',home:pr[0],away:pr[1],hs:'',as:'',status:'upcoming',label:''});
       lastSlot[pr[0]]=slot; lastSlot[pr[1]]=slot;
     });
     slot++; time = addMin(time, S.matchLength||15);
@@ -802,6 +810,27 @@ function renderSettingsTab(){
   body.addEventListener('input', e=>{ const k=e.target.dataset.s; if(!k) return; S[k] = e.target.type==='number' ? (e.target.value===''?'':+e.target.value) : e.target.value; queueSave(); });
 }
 
+/* Keep group fixtures matching the teams and groups.
+   If no group match has started, regenerate automatically; otherwise leave it and flag it. */
+function fixturesStale(){
+  const gm = state.matches.filter(m=>m.stage==='Group');
+  if(state.teams.length<2) return gm.length>0;
+  const ids = new Set(state.teams.map(t=>t.id));
+  const pairs = new Set();
+  for(const m of gm){
+    if(!ids.has(m.home)||!ids.has(m.away)||m.home===m.away) return true;
+    if((team(state,m.home).group||'')!==(team(state,m.away).group||'')) return true;
+    pairs.add([m.home,m.away].sort().join('|'));
+  }
+  const expected = groupsOf(state).reduce((t,g)=>{ const k=state.teams.filter(x=>(x.group||'')===g).length; return t+k*(k-1)/2; },0);
+  return gm.length!==expected || pairs.size!==expected;
+}
+function syncFixtures(){
+  if(!fixturesStale()) return false;
+  if(state.matches.some(m=>m.stage==='Group' && m.status!=='upcoming')) return false;
+  state.matches = state.matches.filter(m=>m.stage!=='Group').concat(state.teams.length>=2 ? generateFixtures(state) : []);
+  return true;
+}
 const LETTERS = 'ABCDEFGH';
 function groupCount(){
   let n = parseInt(state.settings.groups,10);
@@ -820,6 +849,14 @@ function setGroupCount(n){
   else {
     state.teams.forEach(t=>{ if(!t.group || !valid.includes(t.group)) t.group=''; });
     state.teams.filter(t=>!t.group).forEach(t=>t.group = smallestGroup(n));
+    // even out: move teams from the biggest group into the smallest until sizes differ by at most one
+    for(let guard=0; guard<64; guard++){
+      const sz = valid.split('').map(g=>[g, state.teams.filter(t=>t.group===g)]);
+      sz.sort((x,y)=>y[1].length-x[1].length);
+      const big = sz[0], small = sz[sz.length-1];
+      if(big[1].length - small[1].length <= 1) break;
+      big[1][big[1].length-1].group = small[0];
+    }
   }
 }
 function renderTeamsTab(){
@@ -858,25 +895,25 @@ function renderTeamsTab(){
   body.onclick = async e=>{
     const b = e.target.closest('button'); if(!b) return;
     const step = b.dataset.step, gstep = b.dataset.gstep, del = b.dataset.del;
-    if(step==='1'){ state.teams.push({id:uid(),name:`Team ${state.teams.length+1}`,group:n>1?smallestGroup(n):'',penalty:0,penaltyNote:''}); queueSave(); renderTeamsTab(); }
+    if(step==='1'){ state.teams.push({id:uid(),name:`Team ${state.teams.length+1}`,group:n>1?smallestGroup(n):'',penalty:0,penaltyNote:''}); syncFixtures(); queueSave(); renderTeamsTab(); }
     if(step==='-1' && state.teams.length){ await removeTeam(state.teams[state.teams.length-1].id); }
     if(gstep){
       const next = n + +gstep; if(next<1||next>8) return;
       if(next>Math.max(1,state.teams.length)){ toast('You need at least as many teams as groups'); return; }
       const scored = state.matches.some(m=>m.stage==='Group' && m.status!=='upcoming');
-      if(scored && !(await confirmBox('Change number of groups?','Group matches already have scores. Changing groups will move teams around, so you should regenerate the group fixtures afterwards.','Change'))) return;
-      setGroupCount(next); queueSave(); renderTeamsTab();
-      toast(next===1?'Single league: all teams in one table':`${next} groups: regenerate fixtures to match`);
+      if(scored && !(await confirmBox('Change number of groups?','Group matches already have scores. Changing groups will move teams around, so you’ll need to regenerate the group fixtures afterwards (this clears group scores).','Change'))) return;
+      setGroupCount(next); const r = syncFixtures(); queueSave(); renderTeamsTab();
+      toast((next===1?'Single league':`${next} groups`) + (r?' · fixtures updated':scored?' · regenerate fixtures to match':''));
     }
     if(b.id==='draw'){
       if(!(await confirmBox('Random draw?','Every team will be shuffled into the groups at random, as evenly as possible.','Draw',false))) return;
       const ids = state.teams.map(t=>t.id).sort(()=>Math.random()-.5);
       ids.forEach((id,i)=>{ team(state,id).group = letters[i % n]; });
-      queueSave(); renderTeamsTab(); toast('Groups drawn: regenerate fixtures to match');
+      const r = syncFixtures(); queueSave(); renderTeamsTab(); toast(r ? 'Groups drawn · fixtures updated' : 'Groups drawn · regenerate fixtures to match');
     }
     if(del) await removeTeam(del);
   };
-  body.onchange = e=>{ if(e.target.dataset.f==='group') renderTeamsTab(); };
+  body.onchange = e=>{ if(e.target.dataset.f==='group'){ if(syncFixtures()) toast('Fixtures updated'); queueSave(); renderTeamsTab(); } };
   body.oninput = e=>{
     const row = e.target.closest('[data-t]'); const f = e.target.dataset.f; if(!row||!f) return;
     const t = team(state,row.dataset.t);
@@ -887,10 +924,12 @@ function renderTeamsTab(){
 }
 async function removeTeam(id){
   const t = team(state,id); const n = state.matches.filter(m=>m.home===id||m.away===id).length;
-  if(n && !(await confirmBox('Remove team?', `${t.name} is in ${n} fixture${n>1?'s':''}. Those fixtures will show TBD instead.`,'Remove'))) return;
+  const scored = state.matches.some(m=>(m.home===id||m.away===id) && m.status!=='upcoming');
+  if(scored && !(await confirmBox('Remove team?', `${t.name} has played matches. Their results will be removed from the table.`,'Remove'))) return;
   state.teams = state.teams.filter(x=>x.id!==id);
+  state.matches = state.matches.filter(m=>!(m.stage==='Group' && (m.home===id||m.away===id) && m.status==='upcoming'));
   state.matches.forEach(m=>{ if(m.home===id) m.home=''; if(m.away===id) m.away=''; });
-  queueSave(); renderTeamsTab();
+  syncFixtures(); queueSave(); renderTeamsTab();
 }
 
 function renderFixturesTab(){
@@ -913,6 +952,7 @@ function renderFixturesTab(){
       <button class="btn pri" id="gen">Generate fixtures</button>
     </div>
   </div>
+  ${fixturesStale()?`<div class="stale"><div><b>Group fixtures are out of date.</b> Teams or groups have changed since these fixtures were made, and some group matches already have scores.</div><button class="btn pri sm" id="regen">Regenerate group fixtures</button></div>`:''}
   <div class="card panel">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px">
       <div><h3>Fixtures &amp; scores</h3><p class="sub" style="margin:0">Edit any field. Set status to <b>Live</b> during a match and <b>Full time</b> when it ends. Only full-time group matches count in the table.</p></div>
@@ -934,6 +974,7 @@ function renderFixturesTab(){
   </div>`;
 
   document.getElementById('fxGrp')?.addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(b){ admFxGroup=b.dataset.g; renderFixturesTab(); } });
+  document.getElementById('regen')?.addEventListener('click', ()=>document.getElementById('gen').click());
   document.getElementById('gen').onclick = async()=>{
     S.pitches = +document.getElementById('gPitch').value || S.pitches;
     if(state.teams.length<2){ toast('Add at least two teams first'); return; }
@@ -943,8 +984,8 @@ function renderFixturesTab(){
     queueSave(); renderFixturesTab(); toast('Group fixtures generated');
   };
   const lastTime = () => { const s=[...state.matches].sort(byTime); return s.length ? addMin(s[s.length-1].time, S.matchLength) : S.startTime; };
-  document.getElementById('addM').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
-  document.getElementById('addKO').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+  document.getElementById('addM').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),order:nextOrder(),time:lastTime(),pitch:'1',stage:'Group',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
+  document.getElementById('addKO').onclick = ()=>{ admFxGroup='all'; state.matches.push({id:uid(),order:nextOrder(),time:lastTime(),pitch:'1',stage:'Semi-final',home:'',away:'',hs:'',as:'',status:'upcoming',label:''}); queueSave(); renderFixturesTab(); };
 
   body.onclick = async e=>{
     const del = e.target.dataset.del; if(!del) return;
