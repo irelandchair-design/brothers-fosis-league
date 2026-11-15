@@ -383,6 +383,7 @@ function initials(name){
   let w = String(name||'').replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(x=>x && !stop.test(x));
   if(!w.length) w = String(name||'?').split(/\s+/);
   if(w.length===1) return w[0].slice(0,3).toUpperCase();
+  if(/^\d+$/.test(w[w.length-1])) return (w[0][0]+w[w.length-1]).slice(0,3).toUpperCase();
   return w.slice(0,3).map(x=>x[0]).join('').toUpperCase();
 }
 function crest(d,id,lg){
@@ -486,11 +487,19 @@ function matchCard(d,m){
   </div>`;
 }
 
-function fixtureRow(d,m,n){
+function sectionsOf(d, list){
+  const out = [];
+  const gs = [...new Set(d.teams.map(t=>t.group).filter(Boolean))].sort();
+  gs.forEach(g=>out.push({title:'Group '+g, grouped:true, list:list.filter(m=>m.stage==='Group' && matchGroup(d,m)===g)}));
+  out.push({title:gs.length?'Group stage':'League', grouped:true, list:list.filter(m=>m.stage==='Group' && !matchGroup(d,m))});
+  STAGES.filter(x=>x!=='Group').forEach(st=>out.push({title:st, list:list.filter(m=>m.stage===st)}));
+  return out.filter(x=>x.list.length);
+}
+function fixtureRow(d,m,n,grouped){
   const live=m.status==='live', ft=m.status==='ft', has=(live||ft)&&isNum(m.hs)&&isNum(m.as);
   const hw = ft && has && +m.hs>+m.as, aw = ft && has && +m.as>+m.hs;
   const g = matchGroup(d,m);
-  const st = live?`<span class="tag live"><span class="dot"></span>Live</span>`:ft?`<span class="tag ft">FT</span>`:(g?`<span class="tag">Group ${esc(g)}</span>`:'');
+  const st = live?`<span class="tag live"><span class="dot"></span>Live</span>`:ft?`<span class="tag ft">FT</span>`:(g&&!grouped?`<span class="tag">Group ${esc(g)}</span>`:'');
   const [hn0,an0] = sideNames(d,m); const hn=esc(hn0), an=esc(an0);
   return `<div class="fx ${live?'live':''} ${ft?'ft':''}">
     <div class="fx-time">Match ${n}<small>${m.pitch?'Pitch '+esc(m.pitch):''}</small></div>
@@ -522,7 +531,7 @@ function renderPublic(){
 
   // all fixtures grouped by stage
   const fx = ms;
-  const byStage = STAGES.map(s=>({s, list:fx.filter(m=>(m.stage||'Group')===s)})).filter(x=>x.list.length);
+  const byStage = sectionsOf(d, fx);
   pubView = location.hash==='#results' ? 'results' : 'main';
   document.querySelectorAll('#pubNav a').forEach(a=>a.classList.toggle('on', pubView==='results' ? a.hash==='#results' : false));
   const footer = `<footer><div class="wrap">
@@ -533,14 +542,14 @@ function renderPublic(){
 
   if(pubView==='results'){
     const res = [...played].reverse();
-    const rStages = [...STAGES].reverse().map(s=>({s, list:res.filter(m=>(m.stage||'Group')===s)})).filter(x=>x.list.length);
+    const rStages = sectionsOf(d, res).reverse();
     document.getElementById('pub').innerHTML = `
     <section class="blk" style="padding-top:44px"><div class="wrap">
       <a href="#" class="back">← Back to overview</a>
       <span class="eyebrow" style="margin-top:18px;display:flex">${esc([S.edition,S.subtitle].filter(Boolean).join(' · '))}</span>
       <div class="sh" style="margin-top:12px"><div><h2 style="font-size:44px">Results</h2><p>${played.length} of ${ms.length} matches played · ${goals} goals. Most recent first.</p></div>
         ${ms.length?`<button class="btn pri" id="dlRes">${DL_ICON} Download results (Excel)</button>`:''}</div>
-      ${rStages.length?rStages.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
+      ${rStages.length?rStages.map(x=>`<div class="stage"><h3>${esc(x.title)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id),x.grouped)).join('')}</div></div>`).join('')
         :`<div class="empty">No results yet. Finished matches will appear here.</div>`}
     </div></section>
     ${footer}`;
@@ -594,7 +603,7 @@ function renderPublic(){
   <section class="blk" id="fixtures"><div class="wrap">
     <div class="sh"><div><h2>Fixtures &amp; results</h2><p>Every match, in order of play.</p></div>
       <a class="btn" href="#results">Results &amp; download${played.length?` <span class="cnt">${played.length}</span>`:''} →</a></div>
-    ${byStage.length?byStage.map(x=>`<div class="stage"><h3>${esc(x.s==='Group'?'Group stage':x.s)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id))).join('')}</div></div>`).join('')
+    ${byStage.length?byStage.map(x=>`<div class="stage"><h3>${esc(x.title)}</h3><div class="card">${x.list.map(m=>fixtureRow(d,m,num.get(m.id),x.grouped)).join('')}</div></div>`).join('')
       :`<div class="empty">Fixtures will be published soon.</div>`}
   </div></section>
 
