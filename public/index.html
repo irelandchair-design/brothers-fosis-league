@@ -594,18 +594,22 @@ function blankMatch(o){
     sheet:{home:{starters:[],subs:[],gk:''},away:{starters:[],subs:[],gk:''}}, events:[], note:'', ...o};
 }
 
-/* Demo data for the preview */
-function demoData(){
+/* Template / demo data: placeholder ISocs and squads. withResults adds sample scores for testing. */
+function demoData(){ return templateData(true, defaults().settings); }
+function templateData(withResults, baseSettings){
   const first=['Ahmed','Yusuf','Ibrahim','Omar','Bilal','Hamza','Zayd','Ali','Hassan','Hussain','Khalid','Tariq','Idris','Musa','Isa','Harun','Sami','Faisal','Imran','Adam','Ayaan','Rayan','Zain','Suleiman','Nabil','Karim','Amir','Yahya','Ismail','Mustafa'];
   const last=['Khan','Ahmed','Ali','Hussain','Malik','Rahman','Siddiqui','Patel','Hassan','Abdullah','Osman','Farah','Ibrahim','Chaudhry','Qureshi','Mahmoud','Saleh','Yusuf','Aziz','Haddad'];
   let seed=7; const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
   const pick=a=>a[Math.floor(rnd()*a.length)];
   const names=[['UCD ISoc','UCD'],['Trinity ISoc','TCD'],['DCU ISoc','DCU'],['Maynooth ISoc','MU'],['RCSI ISoc','RCSI'],['TU Dublin ISoc','TUD']];
-  const d=defaults(); d.settings.startDate='2027-01-31'; d.settings.venue='UCD Bowl, Belfield'; d.settings.kickoff='14:00';
+  const d=defaults(); d.settings = {...d.settings, ...(baseSettings||{})};
+  if(!d.settings.startDate) d.settings.startDate = addDays(todayISO(), 14 - new Date().getDay());
+  if(!d.settings.venue) d.settings.venue='UCD Bowl, Belfield'; if(!d.settings.kickoff) d.settings.kickoff='14:00';
   d.teams = names.map(([name,short])=>({id:uid(),name,short,penalty:0,penaltyNote:'',players:Array.from({length:18},(_,i)=>({id:uid(),name:pick(first)+' '+pick(last),num:i+1,pos:i===0||i===12?'GK':i<6?'DEF':i<10?'MID':i<12?'FWD':pick(['DEF','MID','FWD']),captain:i===4}))}));
   const saved = state; state = d; d.matches = generateFixtures(); state = saved;
   const ven=['UCD Bowl, Belfield','Santry Sports Park','DCU Sportsgrounds','Maynooth Campus Pitch'];
   d.matches.forEach((m,i)=>{ m.venue = ven[i%ven.length]; });
+  if(!withResults){ d.updatedAt = new Date().toISOString(); return d; }
   const sq = id => d.teams.find(t=>t.id===id).players;
   d.matches.filter(m=>m.stage==='League' && m.round<=5).forEach((m,i)=>{
     const lineup = side => { const p=sq(m[side]); m.sheet[side]={starters:p.slice(0,11).map(x=>x.id), subs:p.slice(11,16).map(x=>x.id), gk:p[0].id}; };
@@ -909,6 +913,16 @@ function renderAdmin(){
 }
 function renderTab(){ if(editing && admTab==='matches') return renderMatchEditor(editing); ({matches:renderMatchesTab, teams:renderTeamsTab, season:renderSeasonTab})[admTab](); }
 
+async function loadTemplate(withResults){
+  if((state.teams.length || state.matches.length) && !(await confirmBox('Load the template?', 'This replaces the current teams, squads and matches with placeholder ones. Your league name and rules stay.', 'Load template'))) return;
+  const d = templateData(withResults, state.settings);
+  state.teams = d.teams; state.matches = d.matches; state.settings = d.settings;
+  pushOp({t:'replace', v:{settings:state.settings, teams:state.teams, matches:state.matches}});
+  await flushSave();
+  admTab='matches'; admFilter = withResults ? 'all' : 'upcoming'; renderAdmin();
+  toast(`Template loaded: ${d.teams.length} teams, ${d.matches.length} matches`);
+}
+
 /* ---------- Matches tab ---------- */
 function renderMatchesTab(){
   const body = document.getElementById('tabBody');
@@ -918,6 +932,9 @@ function renderMatchesTab(){
   if(admTeam) list = list.filter(m=>m.home===admTeam||m.away===admTeam);
   const stale = state.teams.length>=2 && state.matches.some(m=>m.stage==='League') && state.teams.some(t=>!state.matches.some(m=>m.stage==='League'&&(m.home===t.id||m.away===t.id)));
   body.innerHTML = `
+    ${!state.teams.length && !state.matches.length ? `<div class="card panel" style="text-align:center;padding:30px 22px"><h3 style="font-size:18px">Start with the template?</h3>
+      <p class="sub" style="max-width:520px;margin:6px auto 18px">Loads 6 placeholder ISocs with squads and a full season of fixtures, so you can see how everything works, then rename the teams and players to the real ones.</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" data-tpl="0">Load template</button><button class="btn" data-tpl="1">With sample results</button><button class="btn" onclick="admTab='teams';renderAdmin()">Start from scratch</button></div></div>`:''}
     ${stale?`<div class="stale"><div><b>Some teams have no fixtures.</b> Teams were added after the fixtures were made. Regenerate in Season setup, or add their matches below.</div></div>`:''}
     <div class="bar"><div class="seg" id="mf">${[['upcoming','Upcoming'],['played','Played'],['all','All']].map(([k,l])=>`<button data-k="${k}" class="${admFilter===k?'on':''}">${l}</button>`).join('')}</div>
       <select class="fsel" id="mt"><option value="">All teams</option>${state.teams.map(t=>`<option value="${t.id}" ${admTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
@@ -933,6 +950,7 @@ function renderMatchesTab(){
         <button class="btn sm pri go" data-edit="${m.id}">Team sheet &amp; score</button>
       </div>`; }).join(''):`<div class="empty" style="margin:16px">${state.matches.length?'No matches in this view.':'No fixtures yet. Add teams, then generate fixtures in Season setup.'}</div>`}</div>
     <p class="hint">Dates and times can be changed at any time. Leave the date blank if it's not confirmed yet. Postponed games stay in Upcoming until they're played.</p>`;
+  body.querySelectorAll('[data-tpl]').forEach(b=>b.onclick = ()=>loadTemplate(b.dataset.tpl==='1'));
   document.getElementById('mf').onclick = e=>{ const k=e.target.dataset.k; if(k){ admFilter=k; renderMatchesTab(); } };
   document.getElementById('mt').onchange = e=>{ admTeam=e.target.value; renderMatchesTab(); };
   document.getElementById('addM').onclick = ()=>{ const r=Math.max(0,...state.matches.filter(m=>m.stage==='League').map(m=>m.round||0)); const m=blankMatch({round:r||1, order:Math.max(0,...state.matches.map(x=>x.order||0))+1}); state.matches.push(m); mark('matches',m.id); editing=m.id; renderTab(); };
@@ -1124,6 +1142,9 @@ function renderSeasonTab(){
     <div class="g4">${fld('startDate','First matchweek date (optional)','date')}${fld('gapDays','Days between matchweeks','number','min="1"')}${fld('kickoff','Default kick-off','time')}${fld('venue','Default venue')}</div>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn gold" id="gen">Generate fixtures</button>
       <span class="hint" style="margin:0">${nT<2?'Add at least 2 teams first.':`${nT} teams → <b>${nLeague} league matches</b> over ${rounds} matchweeks${S.finalFormat==='top2'?' + final':S.finalFormat==='top4'?' + 2 semis + final':''}.`}</span></div></div>
+  <div class="card panel"><h3>Template</h3><p class="sub">Fill the league with 6 placeholder ISocs, squads of 18 sample players and a full set of fixtures, ready to rename and edit.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" data-tpl="0">Load template</button><button class="btn" data-tpl="1">Load template with sample results</button></div>
+    <p class="hint">This replaces the current teams, squads and matches. Your league name and rules are kept. Use “Clear everything” below to empty it again.</p></div>
   <div class="card panel"><h3>Start again</h3><p class="sub">These can’t be undone, so download the Excel file first if you want a record.</p>
     <div class="ritem"><div><b>Clear results</b><span>Removes all scores, goals, cards and team sheets. Fixtures and squads stay.</span></div><button class="btn dng" data-reset="results">Clear results</button></div>
     <div class="ritem"><div><b>Delete fixtures</b><span>Removes every match. Teams and squads stay.</span></div><button class="btn dng" data-reset="fixtures">Delete fixtures</button></div>
@@ -1135,6 +1156,7 @@ function renderSeasonTab(){
     if(state.matches.length && !(await confirmBox('Replace all fixtures?', played ? 'Some matches already have results or team sheets. Generating new fixtures will delete them.' : 'The current fixtures will be replaced.', 'Generate'))) return;
     state.matches = generateFixtures(); pushOp({t:'setMatches', v:state.matches}); renderSeasonTab(); toast(`${state.matches.length} matches created`);
   };
+  body.querySelectorAll('[data-tpl]').forEach(b=>b.onclick = ()=>loadTemplate(b.dataset.tpl==='1'));
   body.querySelectorAll('[data-reset]').forEach(b=>b.onclick = async()=>{
     const k=b.dataset.reset;
     const txt = {results:['Clear all results?','Every score, goal, card and team sheet will be removed.'], fixtures:['Delete all fixtures?','Every match will be removed.'], all:['Clear everything?','All teams, squads and matches will be removed.']}[k];
