@@ -32,6 +32,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 
 /* ---------- header ---------- */
+.showbar{background:var(--gold);color:#fff;font-size:12.5px;font-weight:600}
+.showbar .wrap{display:flex;align-items:center;gap:12px;padding-top:8px;padding-bottom:8px}
+.showbar b{background:rgba(255,255,255,.22);padding:2px 8px;border-radius:6px;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.showbar .sp{flex:1}
+.showbar .btn{background:rgba(255,255,255,.95);border-color:transparent;color:var(--navy)}
+@media (max-width:640px){.showbar span:not(.sp){display:none}}
 .top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:30;box-shadow:0 1px 0 rgba(255,255,255,.06)}
 .top .wrap{display:flex;align-items:center;gap:18px;height:64px}
 .brand{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;min-width:0}
@@ -247,7 +253,7 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .seg button.on{background:var(--navy);color:#fff}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .bar .sp{flex:1}
-.am{display:grid;grid-template-columns:58px 140px 96px 1fr 120px 128px auto;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.am{display:grid;grid-template-columns:58px 142px 120px 1fr 150px 128px auto;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
 .am:last-child{border-bottom:0}
 .am .mw{font-size:11.5px;font-weight:800;color:var(--mu2)}
 .am .vs{display:flex;align-items:center;gap:8px;min-width:0;font-weight:700;font-size:13px}
@@ -255,6 +261,13 @@ select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=
 .am .vs .s{flex:none;font-weight:800;background:var(--navy);color:#fff;border-radius:7px;padding:2px 8px;font-size:12.5px}
 .am .in{padding:7px 9px;font-size:12.5px}
 .am.live{background:linear-gradient(90deg,rgba(200,64,46,.06),transparent)}
+.mwh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.mwt b{display:block;font-size:15px;font-weight:800}
+.mwt small{color:var(--mu);font-size:12px;font-weight:600}
+.mwset{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mwset .in{width:auto;padding:7px 9px;font-size:12.5px}
+.mwset [data-gf=venue]{width:180px}
+@media (max-width:640px){.mwset{width:100%}.mwset .in{flex:1 1 40%}.mwset [data-gf=venue]{flex:1 1 100%}.mwset .btn{flex:1 1 100%}}
 .stale{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 16px;margin-bottom:16px;border-radius:12px;background:var(--goldd);border:1px solid rgba(201,151,58,.3);font-size:13px}
 /* match editor */
 .me-head{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding:18px 20px;background:var(--navy);color:#fff;border-radius:var(--r);margin-bottom:16px}
@@ -368,6 +381,7 @@ details.teamd[open]>summary{border-bottom:1px solid var(--line)}
   </div></nav>
 </header>
 
+<div class="showbar hidden" id="showbar"><div class="wrap"><b>Showcase</b><span>Sample data to show how everything works. Nothing you change here is saved or affects the real league.</span><span class="sp"></span><button class="btn sm" onclick="location.reload()">Reset</button></div></div>
 <main id="pub"></main>
 <main id="adm" class="hidden"></main>
 <div class="toast" id="toast"></div>
@@ -376,7 +390,8 @@ details.teamd[open]>summary{border-bottom:1px solid var(--line)}
 /* ==========================================================================
    Helpers
    ========================================================================== */
-const DEMO = !!window.__DEMO__;
+const DEMO = !!window.__DEMO__ || /^\/demo\/?$/.test(location.pathname) || new URLSearchParams(location.search).has('demo');
+const DEMO_CODE = window.__DEMO_CODE__ || 'demo';
 const uid = () => Math.random().toString(36).slice(2,10);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POS = ['GK','DEF','MID','FWD'];
@@ -439,7 +454,7 @@ const api = DEMO ? (() => {
     load: async () => structuredClone(get()),
     ops: async ops => { store = applyOpsLocal(get(), ops, me||'Organiser'); return {ok:true, doc:structuredClone(store)}; },
     session: async () => ({admin:!!me, name:me}),
-    login: async (code,name) => { if(window.__DEMO_CODE__ && String(code||'').trim()===window.__DEMO_CODE__){ me = name||'Organiser'; return {ok:true,name:me}; } return {ok:false,error:'Incorrect access code.'}; },
+    login: async (code,name) => { if(String(code||'').trim().toLowerCase()===DEMO_CODE.toLowerCase()){ me = name||'Organiser'; return {ok:true,name:me}; } return {ok:false,error:'Incorrect access code.'}; },
     logout: async () => { me=''; }
   };
 })() : {
@@ -576,10 +591,9 @@ function generateFixtures(){
   }
   const all = +S.legs===1 ? rounds : rounds.concat(rounds.map(p=>p.map(([a,b])=>[b,a])));
   const out=[]; let order=1;
-  const date = r => S.startDate ? addDays(S.startDate, (r-1)*(+S.gapDays||7)) : '';
-  all.forEach((pairs,ri)=>pairs.forEach(([h,a])=>out.push(blankMatch({round:ri+1, order:order++, home:h, away:a, date:date(ri+1)}))));
+  all.forEach((pairs,ri)=>pairs.forEach(([h,a])=>out.push(blankMatch({round:ri+1, order:order++, home:h, away:a}))));
   const last = all.length;
-  const ko = (stage,hsrc,asrc,r) => blankMatch({stage, round:r, order:order++, hsrc, asrc, home:'', away:'', date:date(r)});
+  const ko = (stage,hsrc,asrc,r) => blankMatch({stage, round:r, order:order++, hsrc, asrc, home:'', away:''});
   if(S.finalFormat==='top4'){
     const s1 = ko('Semi-final',{t:'pos',p:1},{t:'pos',p:4},last+1), s2 = ko('Semi-final',{t:'pos',p:2},{t:'pos',p:3},last+1);
     out.push(s1,s2, ko('Final',{t:'win',m:s1.id},{t:'win',m:s2.id},last+2));
@@ -590,7 +604,7 @@ function generateFixtures(){
 }
 function blankMatch(o){
   const S=state.settings;
-  return {id:uid(), order:0, round:0, stage:'League', date:'', time:S.kickoff||'', venue:S.venue||'', home:'', away:'', status:'scheduled', pw:'', hsrc:null, asrc:null,
+  return {id:uid(), order:0, round:0, stage:'League', date:'', time:'', venue:'', home:'', away:'', status:'scheduled', pw:'', hsrc:null, asrc:null,
     sheet:{home:{starters:[],subs:[],gk:''},away:{starters:[],subs:[],gk:''}}, events:[], note:'', ...o};
 }
 
@@ -603,24 +617,26 @@ function templateData(withResults, baseSettings){
   const pick=a=>a[Math.floor(rnd()*a.length)];
   const names=[['UCD ISoc','UCD'],['Trinity ISoc','TCD'],['DCU ISoc','DCU'],['Maynooth ISoc','MU'],['RCSI ISoc','RCSI'],['TU Dublin ISoc','TUD']];
   const d=defaults(); d.settings = {...d.settings, ...(baseSettings||{})};
-  if(!d.settings.startDate) d.settings.startDate = addDays(todayISO(), 14 - new Date().getDay());
-  if(!d.settings.venue) d.settings.venue='UCD Bowl, Belfield'; if(!d.settings.kickoff) d.settings.kickoff='14:00';
   d.teams = names.map(([name,short])=>({id:uid(),name,short,penalty:0,penaltyNote:'',players:Array.from({length:18},(_,i)=>({id:uid(),name:pick(first)+' '+pick(last),num:i+1,pos:i===0||i===12?'GK':i<6?'DEF':i<10?'MID':i<12?'FWD':pick(['DEF','MID','FWD']),captain:i===4}))}));
   const saved = state; state = d; d.matches = generateFixtures(); state = saved;
-  const ven=['UCD Bowl, Belfield','Santry Sports Park','DCU Sportsgrounds','Maynooth Campus Pitch'];
-  d.matches.forEach((m,i)=>{ m.venue = ven[i%ven.length]; });
   if(!withResults){ d.updatedAt = new Date().toISOString(); return d; }
+  // showcase: past matchweeks played, one live today, the next two dated, the rest still TBC
+  const ven=['UCD Bowl, Belfield','Santry Sports Park','DCU Sportsgrounds','Maynooth Campus Pitch'];
+  const sunday = addDays(todayISO(), -new Date().getDay());
+  d.matches.forEach((m,i)=>{ if(m.stage==='League' && m.round<=8){ m.date = addDays(sunday, (m.round-6)*7); m.time = ['13:00','14:30','16:00'][i%3]; m.venue = ven[i%ven.length]; } });
+  d.teams[4].penalty = 1; d.teams[4].penaltyNote = 'Late team sheet';
   const sq = id => d.teams.find(t=>t.id===id).players;
   d.matches.filter(m=>m.stage==='League' && m.round<=5).forEach((m,i)=>{
     const lineup = side => { const p=sq(m[side]); m.sheet[side]={starters:p.slice(0,11).map(x=>x.id), subs:p.slice(11,16).map(x=>x.id), gk:p[0].id}; };
     lineup('home'); lineup('away');
     const goals = [Math.floor(rnd()*4), Math.floor(rnd()*3)];
     ['home','away'].forEach((side,si)=>{ const p=sq(m[side]); for(let g=0;g<goals[si];g++){ const sc=p[6+Math.floor(rnd()*6)], as=rnd()<.7?p[2+Math.floor(rnd()*8)]:null; m.events.push({id:uid(),type:'goal',side,player:sc.id,assist:as&&as.id!==sc.id?as.id:'',min:5+Math.floor(rnd()*80)}); } if(rnd()<.6) m.events.push({id:uid(),type:'yellow',side,player:p[1+Math.floor(rnd()*9)].id,assist:'',min:10+Math.floor(rnd()*75)}); });
-    if(i===3) m.events.push({id:uid(),type:'red',side:'away',player:sq(m.away)[3].id,assist:'',min:71});
+    if(i===2) m.events.push({id:uid(),type:'og',side:'home',player:'',assist:'',min:64});
+    if(m.round===5 && !m.events.some(e=>e.type==='red')) m.events.push({id:uid(),type:'red',side:'away',player:sq(m.away)[3].id,assist:'',min:71});
     m.events.sort((a,b)=>(a.min||0)-(b.min||0)); m.status='ft'; m.by='Zaid';
   });
   const nx = d.matches.find(m=>m.round===6); nx.status='live'; ['home','away'].forEach(side=>{ const p=sq(nx[side]); nx.sheet[side]={starters:p.slice(0,11).map(x=>x.id),subs:p.slice(11,16).map(x=>x.id),gk:p[0].id}; }); nx.events=[{id:uid(),type:'goal',side:'home',player:sq(nx.home)[9].id,assist:sq(nx.home)[7].id,min:23}];
-  const pp = d.matches.find(m=>m.round===6 && m.id!==nx.id); pp.status='postponed'; pp.date='';
+  const pp = d.matches.find(m=>m.round===6 && m.id!==nx.id); pp.status='postponed'; pp.date=''; pp.time=''; pp.note='Postponed because of a waterlogged pitch. New date to be confirmed.';
   d.updatedAt = new Date().toISOString(); d.updatedBy='Zaid';
   return d;
 }
@@ -640,12 +656,12 @@ function matchRow(m){
     ${mid}
     <div class="side ${ft&&w==='home'?'lose':''}">${crest(m.away)}<span>${esc(sideName(m,'away'))}</span></div>
     <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
-    ${m.venue?`<div class="venue">${esc(m.venue)}${ft&&m.pw&&h===a?' · won on penalties':''}</div>`:''}
+    <div class="venue">${m.venue?esc(m.venue):(ft?'':'Venue TBC')}${ft&&m.pw&&h===a?' · won on penalties':''}</div>
   </a>`;
 }
 function groupedByDate(list, desc){
   const groups = new Map();
-  list.forEach(m=>{ const k = m.status==='postponed' && !m.date ? 'Postponed · new date TBC' : m.date ? fmtDate(m.date,true) : 'Date TBC'; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
+  list.forEach(m=>{ const k = m.status==='postponed' && !m.date ? 'Postponed · new date TBC' : m.date ? fmtDate(m.date,true) : (m.stage==='League' ? `Matchweek ${m.round||'–'} · date TBC` : `${m.stage} · date TBC`); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(m); });
   return [...groups.entries()].map(([k,ms])=>`<div class="dh">${esc(k)}</div><div class="card">${ms.map(matchRow).join('')}</div>`).join('');
 }
 function teamSelect(){
@@ -692,7 +708,7 @@ function renderPublic(){
         <h1>${esc(S.title).replace(/(League|Cup)$/,'<em>$1</em>')}</h1><p>${esc(S.about)}</p></div>
       ${next?`<a class="arch" href="#match-${next.id}"><img src="assets/fosis-logo.png" alt=""><div class="k">${next.status==='live'?'Live now':'Next match'}</div>
         <div class="vs"><b>${esc(sideName(next,'home'))}</b><i>${next.status==='live'?score(next).join(' – '):'VS'}</i><b>${esc(sideName(next,'away'))}</b></div>
-        <small>${esc(fmtDate(next.date))}${next.time?' · '+esc(next.time):''}${next.venue?'<br>'+esc(next.venue):''}</small></a>`
+        <small>${esc(fmtDate(next.date))}${next.time?' · '+esc(next.time):''}<br>${esc(next.venue||'Venue TBC')}</small></a>`
       :`<div class="arch"><img src="assets/fosis-logo.png" alt=""><div class="k">${d.matches.length?'Season complete':'Fixtures coming soon'}</div></div>`}
     </div></section>
     <section class="blk"><div class="wrap grid2">
@@ -791,7 +807,7 @@ function matchView(id){
     return `<div class="tl"><div class="l">${e.side==='home'?txt:''}</div><span class="mn">${e.min!==''?e.min+"'":'–'}</span><div>${e.side==='away'?txt:''}</div></div>`;
   }).join('');
   return `<section class="blk"><div class="wrap"><a class="back" href="#${ft?'results':'fixtures'}">← ${ft?'Results':'Fixtures'}</a>
-    <div class="mh"><div class="meta"><b>${m.stage==='League'?'Matchweek '+(m.round||'–'):esc(m.stage)}</b>${esc(fmtDate(m.date,true))}${m.time?' · '+esc(m.time):''}${m.venue?' · '+esc(m.venue):''}</div>
+    <div class="mh"><div class="meta"><b>${m.stage==='League'?'Matchweek '+(m.round||'–'):esc(m.stage)}</b>${esc(fmtDate(m.date,true))}${m.time?' · '+esc(m.time):m.date?' · time TBC':''} · ${esc(m.venue||'Venue TBC')}</div>
       <div class="line"><a class="tm" href="${team(m.home)?'#team-'+m.home:'#'}">${crest(m.home,true)}${esc(sideName(m,'home'))}</a>
         ${live||ft?`<div class="big tnum">${h} – ${a}</div>`:`<div class="big ko">${m.status==='postponed'?'Postponed':esc(m.time||'VS')}</div>`}
         <a class="tm" href="${team(m.away)?'#team-'+m.away:'#'}">${crest(m.away,true)}${esc(sideName(m,'away'))}</a></div>
@@ -882,6 +898,7 @@ function renderLogin(err){
     <p>Manage fixtures, team sheets, scores and squads.</p>
     <label class="f"><span>Your name</span><input class="in" name="name" autocomplete="name" placeholder="So others can see who edited what" required></label>
     <label class="f"><span>Organiser code</span><input class="in" name="code" type="password" autocomplete="current-password" required></label>
+    ${DEMO?`<p style="margin:-4px 0 12px;font-size:12.5px;color:var(--gold2)">Showcase: use any name and the code <b>${esc(DEMO_CODE)}</b></p>`:''}
     <div class="err">${esc(err||'')}</div>
     <button class="btn gold" style="width:100%;padding:12px">Sign in</button>
     <p style="margin:16px 0 0;font-size:13px"><a href="#home" style="color:rgba(255,255,255,.7)">← Back to the league</a></p>
@@ -926,35 +943,52 @@ async function loadTemplate(withResults){
 /* ---------- Matches tab ---------- */
 function renderMatchesTab(){
   const body = document.getElementById('tabBody');
-  let list = [...state.matches].sort(byDate);
+  const byRound = (a,b) => (STAGE_RANK[a.stage]||0)-(STAGE_RANK[b.stage]||0) || (a.round||0)-(b.round||0) || (a.date||'9999').localeCompare(b.date||'9999') || (a.order||0)-(b.order||0);
+  let list = [...state.matches].sort(byRound);
   if(admFilter==='upcoming') list = list.filter(isUpcoming);
-  if(admFilter==='played') list = list.filter(isPlayed).reverse();
+  if(admFilter==='played') list = list.filter(isPlayed);
   if(admTeam) list = list.filter(m=>m.home===admTeam||m.away===admTeam);
+  const gkey = m => m.stage==='League' ? 'r'+(m.round||0) : 's'+m.stage;
+  const groups = [];
+  list.forEach(m=>{ const k=gkey(m); let g=groups.find(x=>x.key===k); if(!g){ g={key:k, ko:m.stage!=='League', label:m.stage==='League'?`Matchweek ${m.round||'–'}`:m.stage+(m.stage==='Semi-final'?'s':''), items:[], all:state.matches.filter(x=>gkey(x)===k)}; groups.push(g); } g.items.push(m); });
+  if(admFilter==='played') groups.reverse();
   const stale = state.teams.length>=2 && state.matches.some(m=>m.stage==='League') && state.teams.some(t=>!state.matches.some(m=>m.stage==='League'&&(m.home===t.id||m.away===t.id)));
   body.innerHTML = `
     ${!state.teams.length && !state.matches.length ? `<div class="card panel" style="text-align:center;padding:30px 22px"><h3 style="font-size:18px">Start with the template?</h3>
       <p class="sub" style="max-width:520px;margin:6px auto 18px">Loads 6 placeholder ISocs with squads and a full season of fixtures, so you can see how everything works, then rename the teams and players to the real ones.</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" data-tpl="0">Load template</button><button class="btn" data-tpl="1">With sample results</button><button class="btn" onclick="admTab='teams';renderAdmin()">Start from scratch</button></div></div>`:''}
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn gold" data-tpl="0">Load template</button><button class="btn" onclick="admTab='teams';renderAdmin()">Start from scratch</button><a class="btn" href="/demo" target="_blank" rel="noopener">See the showcase ↗</a></div></div>`:''}
     ${stale?`<div class="stale"><div><b>Some teams have no fixtures.</b> Teams were added after the fixtures were made. Regenerate in Season setup, or add their matches below.</div></div>`:''}
     <div class="bar"><div class="seg" id="mf">${[['upcoming','Upcoming'],['played','Played'],['all','All']].map(([k,l])=>`<button data-k="${k}" class="${admFilter===k?'on':''}">${l}</button>`).join('')}</div>
       <select class="fsel" id="mt"><option value="">All teams</option>${state.teams.map(t=>`<option value="${t.id}" ${admTeam===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
       <span class="sp"></span><button class="btn" id="addM">+ Add match</button></div>
-    <div class="card">${list.length?list.map(m=>{ const [h,a]=score(m);
+    ${groups.length?groups.map(g=>{ const same = f => { const open=g.all.filter(m=>!isPlayed(m)); const v=open[0]?.[f]||''; return open.length && open.every(m=>(m[f]||'')===v) ? v : ''; };
+      return `<div class="mwh" data-g="${esc(g.key)}"><div class="mwt"><b>${esc(g.label)}</b><small>${g.all.filter(m=>!isPlayed(m)).length} to play · ${g.all.filter(m=>!m.date&&!isPlayed(m)).length} date TBC</small></div>
+        <div class="mwset"><input class="in" type="date" data-gf="date" value="${esc(same('date'))}" title="Date for this matchweek"><input class="in" type="time" data-gf="time" value="${esc(same('time'))}" title="Kick-off"><input class="in" data-gf="venue" value="${esc(same('venue'))}" placeholder="Venue"><button class="btn sm pri" data-gapply="${esc(g.key)}">Set for whole ${g.ko?'round':'matchweek'}</button></div></div>
+      <div class="card" style="margin-bottom:18px">${g.items.map(m=>{ const [h,a]=score(m);
       return `<div class="am ${m.status==='live'?'live':''}" data-m="${m.id}">
         <span class="mw">${m.stage==='League'?'MW '+(m.round||'–'):esc(m.stage)}</span>
         <input class="in" type="date" data-f="date" value="${esc(m.date)}" title="Date (leave blank if TBC)">
-        <input class="in" type="time" data-f="time" value="${esc(m.time)}" title="Kick-off">
+        <input class="in" type="time" data-f="time" value="${esc(m.time)}" title="Kick-off (blank = TBC)">
         <div class="vs"><span>${esc(sideName(m,'home'))}</span>${m.status==='live'||isPlayed(m)?`<span class="s tnum">${h}–${a}</span>`:'<span style="color:var(--mu2)">v</span>'}<span>${esc(sideName(m,'away'))}</span></div>
-        <input class="in" data-f="venue" value="${esc(m.venue)}" placeholder="Venue">
+        <input class="in" data-f="venue" value="${esc(m.venue)}" placeholder="Venue TBC">
         <select class="in" data-f="status">${[['scheduled','Scheduled'],['live','Live'],['ft','Full time'],['postponed','Postponed']].map(([v,l])=>`<option value="${v}" ${m.status===v?'selected':''}>${l}</option>`).join('')}</select>
         <button class="btn sm pri go" data-edit="${m.id}">Team sheet &amp; score</button>
-      </div>`; }).join(''):`<div class="empty" style="margin:16px">${state.matches.length?'No matches in this view.':'No fixtures yet. Add teams, then generate fixtures in Season setup.'}</div>`}</div>
-    <p class="hint">Dates and times can be changed at any time. Leave the date blank if it's not confirmed yet. Postponed games stay in Upcoming until they're played.</p>`;
+      </div>`; }).join('')}</div>`; }).join(''):`<div class="card"><div class="empty" style="margin:16px">${state.matches.length?'No matches in this view.':'No fixtures yet. Add teams, then generate fixtures in Season setup.'}</div></div>`}
+    <p class="hint">Leave a date, time or venue blank and it shows as <b>TBC</b> on the site. Use “Set for whole matchweek” once a matchweek is confirmed; it only changes games that haven't been played, and only the boxes you've filled. Postponed games stay in Upcoming until they're played.</p>`;
   body.querySelectorAll('[data-tpl]').forEach(b=>b.onclick = ()=>loadTemplate(b.dataset.tpl==='1'));
   document.getElementById('mf').onclick = e=>{ const k=e.target.dataset.k; if(k){ admFilter=k; renderMatchesTab(); } };
   document.getElementById('mt').onchange = e=>{ admTeam=e.target.value; renderMatchesTab(); };
   document.getElementById('addM').onclick = ()=>{ const r=Math.max(0,...state.matches.filter(m=>m.stage==='League').map(m=>m.round||0)); const m=blankMatch({round:r||1, order:Math.max(0,...state.matches.map(x=>x.order||0))+1}); state.matches.push(m); mark('matches',m.id); editing=m.id; renderTab(); };
-  body.onclick = e=>{ const b=e.target.closest('[data-edit]'); if(b){ editing=b.dataset.edit; renderTab(); window.scrollTo(0,0); } };
+  body.onclick = e=>{
+    const b=e.target.closest('[data-edit]'); if(b){ editing=b.dataset.edit; renderTab(); window.scrollTo(0,0); return; }
+    const ap=e.target.closest('[data-gapply]'); if(!ap) return;
+    const box=ap.closest('.mwh'), v=f=>box.querySelector(`[data-gf=${f}]`).value;
+    const date=v('date'), time=v('time'), venue=v('venue').trim();
+    if(!date && !time && !venue){ toast('Fill in a date, time or venue first'); return; }
+    const targets = state.matches.filter(m=>gkey(m)===ap.dataset.gapply && !isPlayed(m));
+    targets.forEach(m=>{ if(date) m.date=date; if(time) m.time=time; if(venue) m.venue=venue; if(date && m.status==='postponed') m.status='scheduled'; mark('matches',m.id); });
+    renderMatchesTab(); toast(`Updated ${targets.length} match${targets.length===1?'':'es'}`);
+  };
   body.onchange = e=>{
     const row=e.target.closest('[data-m]'), f=e.target.dataset.f; if(!row||!f) return;
     const m=state.matches.find(x=>x.id===row.dataset.m); m[f]=e.target.value;
@@ -1138,13 +1172,13 @@ function renderSeasonTab(){
       ${fld('pointsWin','Points for a win','number','min="0"')}${fld('pointsDraw','Points for a draw','number','min="0"')}
       ${fld('yellowBan','Yellows for a 1-match ban','number','min="0"')}${fld('redBan','Matches banned for a red','number','min="0"')}${fld('squadMax','Max squad size','number','min="11" max="40"')}
     </div><p class="hint" style="margin-top:0">Set yellows to 0 to turn off yellow-card bans.</p></div>
-  <div class="card panel"><h3>Generate fixtures</h3><p class="sub">Builds every league match by matchweek, plus the final. You can change any date, time or venue afterwards in Matches.</p>
-    <div class="g4">${fld('startDate','First matchweek date (optional)','date')}${fld('gapDays','Days between matchweeks','number','min="1"')}${fld('kickoff','Default kick-off','time')}${fld('venue','Default venue')}</div>
+  <div class="card panel"><h3>Generate fixtures</h3><p class="sub">Creates every league match, grouped into matchweeks, plus the end-of-season games. Dates, kick-off times and venues all start as <b>TBC</b>: set them in Matches as they're confirmed, one game at a time or a whole matchweek at once.</p>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn gold" id="gen">Generate fixtures</button>
       <span class="hint" style="margin:0">${nT<2?'Add at least 2 teams first.':`${nT} teams → <b>${nLeague} league matches</b> over ${rounds} matchweeks${S.finalFormat==='top2'?' + final':S.finalFormat==='top4'?' + 2 semis + final':''}.`}</span></div></div>
-  <div class="card panel"><h3>Template</h3><p class="sub">Fill the league with 6 placeholder ISocs, squads of 18 sample players and a full set of fixtures, ready to rename and edit.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn gold" data-tpl="0">Load template</button><button class="btn" data-tpl="1">Load template with sample results</button></div>
-    <p class="hint">This replaces the current teams, squads and matches. Your league name and rules are kept. Use “Clear everything” below to empty it again.</p></div>
+  <div class="card panel"><h3>Template</h3><p class="sub">Fill the league with 6 placeholder ISocs, squads of 18 sample players and a full set of fixtures (all TBC), ready to rename and edit.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn gold" data-tpl="0">Load template</button>
+      <a class="btn" href="/demo" target="_blank" rel="noopener">Open the showcase ↗</a></div>
+    <p class="hint">Loading the template replaces the current teams, squads and matches; your league name and rules are kept. The showcase is a separate demo with sample results, a live game, cards and suspensions, for showing your team. It never touches the real league.</p></div>
   <div class="card panel"><h3>Start again</h3><p class="sub">These can’t be undone, so download the Excel file first if you want a record.</p>
     <div class="ritem"><div><b>Clear results</b><span>Removes all scores, goals, cards and team sheets. Fixtures and squads stay.</span></div><button class="btn dng" data-reset="results">Clear results</button></div>
     <div class="ritem"><div><b>Delete fixtures</b><span>Removes every match. Teams and squads stay.</span></div><button class="btn dng" data-reset="fixtures">Delete fixtures</button></div>
@@ -1199,6 +1233,7 @@ async function route(){
   renderPublic();
   poll = setInterval(async()=>{ try{ state = normalize(await api.load()); renderPublic(); }catch(_){} }, DEMO ? 8000 : 30000);
 }
+if(DEMO) document.getElementById('showbar').classList.remove('hidden');
 window.addEventListener('hashchange', route);
 route();
 </script>

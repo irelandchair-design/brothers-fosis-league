@@ -29,6 +29,7 @@ export default {
     const mod = routes[url.pathname];
     if (!mod) {
       if (url.pathname === '/admin') return Response.redirect(new URL('/#admin', url), 302);
+      if (url.pathname === '/demo' || url.pathname === '/demo/') return env.ASSETS.fetch(new Request(new URL('/', url), request));
       return env.ASSETS.fetch(request);
     }
     const method = request.method.charAt(0) + request.method.slice(1).toLowerCase();
