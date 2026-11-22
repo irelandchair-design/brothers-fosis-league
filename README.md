@@ -1,46 +1,31 @@
-# Inter-ISoc Brothers 5-a-Side: tournament site
+# FOSIS Inter-ISoc League
 
-Live fixtures, results and standings for the Week of Change charity tournament, with a private organiser dashboard.
+Website for the FOSIS 11-a-side league between ISocs: upcoming fixtures, results, league table, team sheets, squads and top-10 player stats, with an organiser dashboard.
 
-- **Public page** (`/`): live and next matches, group tables (penalties deducted), fixtures and results, teams. Refreshes every 20 seconds.
-- **Organiser dashboard** (`/admin`): sign in with the organiser access code, then set the number of teams, names and groups, generate a round-robin, add knockout matches, enter scores, mark games live or full time, and add penalty points. Changes save automatically.
+## Public site
+- **Home**: next/live match, upcoming games, latest results, table, top scorers
+- **Fixtures**: upcoming games only (dates can be TBC or changed; postponed games stay listed)
+- **Results**: played games, newest first, plus Excel download
+- **Table**: league table (penalty points deducted), end-of-season final/semis
+- **Stats**: top 10 for goals, assists, clean sheets and discipline
+- **Teams**: each ISoc's squad with appearances, goals, assists, clean sheets, cards and suspensions
+- **Match pages**: score, scorers with assists, cards timeline and both team sheets
 
-Static `public/` front end + API handlers in `functions/api/`, served by a Cloudflare Worker (`worker/index.js`) with data in a Durable Object. No build step and no framework.
+## Organiser dashboard (`/admin`)
+Sign in with the organiser code and your name (edits are stamped with who made them). Several organisers can edit at the same time; each save only touches the match/team/setting that changed.
+- **Matches & team sheets**: change dates, kick-off, venue and status (Scheduled / Live / Full time / Postponed); open a match to pick the XI and subs, choose the goalkeeper, and add goals (with assists), own goals and yellow/red cards. The score comes from the goals.
+- **Teams & squads**: teams, short codes, penalty points, squads of up to 20 (number, name, position, captain); paste a list of names to add a squad quickly.
+- **Season setup**: name, season, once/twice, end-of-season format (top-2 final, top-4 semis + final, or none), points, suspension rules, fixture generator (first date + gap), and reset options.
 
-```
-public/index.html        the whole front end (public + admin)
-functions/api/data.js    GET tournament data / PUT (admin only)
-functions/api/login.js   POST access code -> session cookie
-functions/api/logout.js  POST clear session
-functions/api/session.js GET {admin: true|false}
-lib/auth.js              signed-cookie auth helpers
-```
+Suspensions: a red card bans the player for the next *N* team matches; every *Y* yellow cards bans them for the next match (both configurable).
 
-## Deploy
+## How it runs
+Static front end in `public/`, API handlers in `functions/api/`, shared data model in `lib/league.js`, served by a Cloudflare Worker (`worker/index.js`) with the data in a Durable Object (created automatically on deploy). Pushing to `main` redeploys.
 
-The repo works as a **Cloudflare Worker** (recommended, uses `wrangler.jsonc`) or as a Pages project.
-
-### As a Worker
-1. Cloudflare → Workers & Pages → Create → import this GitHub repo. Deploy command: `npx wrangler deploy` (the default). No build command.
-2. Nothing else to configure: the access code is built into `lib/auth.js` (server-side only). To override it without editing code, add a Cloudflare secret `ADMIN_CODE` (and optionally `SESSION_SECRET`).
-3. Push a commit to redeploy. Storage is a Durable Object created automatically on deploy; no KV setup needed.
-4. Open `https://<worker>.<you>.workers.dev/admin` and sign in.
-
-### As a Pages project (alternative)
-Build output directory `public`, no build command; bind a KV namespace as `DATA`; add the same two secrets; redeploy.
-
-## Using the dashboard on the day
-
-- **Teams & penalties**: use − / + to set the team count, rename teams, put them in Group A/B/C/D (or no group for a single league). Penalty points are deducted from the table; the reason shows on the team card.
-- **Fixtures & scores**: *Generate fixtures* builds a round-robin in each group across your pitches without anyone playing back-to-back where possible. Add semis or a final with *+ Knockout match*. Typing a score on an upcoming game marks it **Live**; switch to **Full time** when the whistle goes. Only full-time group games count in the table.
-- **Tournament**: name, date, venue, donation link, points for a win or draw, how many teams advance from each group.
-
-Changing the access code: update `ADMIN_CODE` and redeploy. The code is never stored in the repo, so it stays private even if the repo is public. Changing `SESSION_SECRET` signs everyone out.
+The organiser code is set in `lib/auth.js` (server-side only). A Cloudflare secret named `ADMIN_CODE` overrides it.
 
 ## Run locally
-
 ```bash
-cp .dev.vars.example .dev.vars
 npm install
-npm run dev                      # http://localhost:8787
+npm run dev      # http://localhost:8787
 ```

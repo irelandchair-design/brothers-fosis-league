@@ -7,10 +7,18 @@ import * as data from '../functions/api/data.js';
 import * as login from '../functions/api/login.js';
 import * as logout from '../functions/api/logout.js';
 import * as session from '../functions/api/session.js';
+import { KEY, applyOps } from '../lib/league.js';
 
 export class TournamentStore extends DurableObject {
   async get(key) { return (await this.ctx.storage.get(key)) ?? null; }
   async put(key, value) { await this.ctx.storage.put(key, value); }
+  // Load, apply and save in one step inside the object, so concurrent saves can't clash.
+  async mutate(ops, who) {
+    const raw = await this.ctx.storage.get(KEY);
+    const doc = applyOps(raw ? JSON.parse(raw) : {}, ops, who);
+    await this.ctx.storage.put(KEY, JSON.stringify(doc));
+    return doc;
+  }
 }
 
 const routes = { '/api/data': data, '/api/login': login, '/api/logout': logout, '/api/session': session };
@@ -28,11 +36,12 @@ export default {
     if (!handler) return new Response('Method not allowed', { status: 405 });
 
     // Use a KV namespace if one is bound as DATA, otherwise the built-in Durable Object store.
-    let DATA = env.DATA;
+    let DATA = env.DATA, MUTATE;
     if (!DATA && env.STORE) {
       const stub = env.STORE.get(env.STORE.idFromName('tournament'));
       DATA = { get: k => stub.get(k), put: (k, v) => stub.put(k, v) };
+      MUTATE = (ops, who) => stub.mutate(ops, who);
     }
-    return handler({ request, env: { ...env, DATA }, ctx });
+    return handler({ request, env: { ...env, DATA, MUTATE }, ctx });
   },
 };
