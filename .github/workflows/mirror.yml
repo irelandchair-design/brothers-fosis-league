@@ -1,0 +1,31 @@
+# Copies every update on main to a second repo (e.g. a friend's account),
+# so their Cloudflare site updates whenever this one does.
+#
+# Setup (once), in THIS repo → Settings → Secrets and variables → Actions:
+#   Variables tab → New variable:  MIRROR_REPO  = their-username/their-repo
+#   Secrets tab   → New secret:    MIRROR_TOKEN = a fine-grained token from THEIR account
+#                                  with "Contents: Read and write" on that repo only
+# Their repo is overwritten on every push, so changes should only be made here.
+name: Mirror to second repo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    if: ${{ vars.MIRROR_REPO != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push to ${{ vars.MIRROR_REPO }}
+        env:
+          TOKEN: ${{ secrets.MIRROR_TOKEN }}
+          REPO: ${{ vars.MIRROR_REPO }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::error::MIRROR_TOKEN secret is missing"; exit 1; fi
+          git push --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/main
