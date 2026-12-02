@@ -92,6 +92,12 @@ select.fsel{border:1px solid var(--line2);background:#fff;border-radius:10px;pad
 /* crest */
 .crest{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:10.5px;letter-spacing:.02em;border:1px solid}
 .crest.lg{width:52px;height:52px;font-size:15px;border-radius:13px}
+.crest.img{background:#fff;border-color:var(--line2);padding:2px;overflow:hidden}
+.crest.img img{width:100%;height:100%;object-fit:contain;display:block}
+.logo-up{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.logo-up .crest{width:64px;height:64px;font-size:17px;border-radius:14px}
+.logo-up .prev{width:120px;height:120px;border-radius:16px;background:var(--navy);display:grid;place-items:center;padding:12px}
+.logo-up .prev img{max-width:100%;max-height:100%;display:block}
 .crest.tbd{background:transparent!important;border-style:dashed!important;color:var(--mu2)!important;border-color:var(--line2)!important}
 
 /* match rows */
@@ -397,6 +403,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const POS = ['GK','DEF','MID','FWD'];
 const BALL = `<svg class="ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff" stroke="#0B1F38" stroke-width="1.6"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z" fill="#0B1F38"/></svg>`;
 const BOOT = `<svg class="ball" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16h11l5 2v-3l-6-2-2-6H8v5l-4 2z"/></svg>`;
+const FOSIS_LOGO = 'assets/fosis-logo.png';
+const leagueLogo = () => esc(state.settings.logo || FOSIS_LOGO);
 const DL_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`;
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2400); }
 function confirmBox(title,msg,ok='Confirm',danger=true){
@@ -495,6 +503,7 @@ function initials(name){
 function crest(id,lg){
   const t = team(id);
   if(!t) return `<span class="crest tbd${lg?' lg':''}">?</span>`;
+  if(t.logo) return `<span class="crest img${lg?' lg':''}"><img src="${esc(t.logo)}" alt="${esc(t.name)}" loading="lazy"></span>`;
   const h = hash(t.name||t.id)%360;
   return `<span class="crest${lg?' lg':''}" style="background:hsl(${h} 40% 95%);border-color:hsl(${h} 30% 80%);color:hsl(${h} 50% 28%)">${esc(t.short||initials(t.name))}</span>`;
 }
@@ -692,6 +701,8 @@ function renderPublic(){
   const S = state.settings, d = state;
   document.title = S.title + (view==='home'?'':' · '+view.charAt(0).toUpperCase()+view.slice(1).replace(/-.*/,''));
   document.getElementById('brandName').textContent = S.title;
+  document.querySelector('.brand img').src = S.logo || FOSIS_LOGO;
+  document.querySelector('link[rel=icon]').href = S.logo || FOSIS_LOGO;
   document.querySelectorAll('#pubTabs a').forEach(a=>a.classList.toggle('on', a.dataset.v===view || (view==='team'&&a.dataset.v==='teams') || (view==='match'&&a.dataset.v===(isPlayed(state.matches.find(m=>m.id===viewArg)||{})?'results':'fixtures'))));
   const live = d.matches.filter(m=>m.status==='live');
   document.getElementById('livePill').classList.toggle('on', live.length>0);
@@ -706,10 +717,10 @@ function renderPublic(){
     body = `<section class="hero"><div class="wrap">
       <div><span class="eyebrow">Season ${esc(S.season)} · ${esc(S.subtitle)}</span>
         <h1>${esc(S.title).replace(/(League|Cup)$/,'<em>$1</em>')}</h1><p>${esc(S.about)}</p></div>
-      ${next?`<a class="arch" href="#match-${next.id}"><img src="assets/fosis-logo.png" alt=""><div class="k">${next.status==='live'?'Live now':'Next match'}</div>
+      ${next?`<a class="arch" href="#match-${next.id}"><img src="${leagueLogo()}" alt=""><div class="k">${next.status==='live'?'Live now':'Next match'}</div>
         <div class="vs"><b>${esc(sideName(next,'home'))}</b><i>${next.status==='live'?score(next).join(' – '):'VS'}</i><b>${esc(sideName(next,'away'))}</b></div>
         <small>${esc(fmtDate(next.date))}${next.time?' · '+esc(next.time):''}<br>${esc(next.venue||'Venue TBC')}</small></a>`
-      :`<div class="arch"><img src="assets/fosis-logo.png" alt=""><div class="k">${d.matches.length?'Season complete':'Fixtures coming soon'}</div></div>`}
+      :`<div class="arch"><img src="${leagueLogo()}" alt=""><div class="k">${d.matches.length?'Season complete':'Fixtures coming soon'}</div></div>`}
     </div></section>
     <section class="blk"><div class="wrap grid2">
       <div><div class="sh"><h2>Upcoming</h2><a class="more" href="#fixtures">All fixtures →</a></div>
@@ -771,7 +782,7 @@ function renderPublic(){
   }
   else if(view==='match'){ body = matchView(viewArg); }
 
-  body += `<footer><div class="wrap"><span><img src="assets/fosis-logo.png" alt="FOSIS">${esc(S.title)} · ${esc(S.season)}${d.updatedAt?` · Updated ${new Date(d.updatedAt).toLocaleString('en-IE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</span><a href="#admin">Organiser login</a></div></footer>`;
+  body += `<footer><div class="wrap"><span><img src="${leagueLogo()}" alt="">${esc(S.title)} · ${esc(S.season)}${d.updatedAt?` · Updated ${new Date(d.updatedAt).toLocaleString('en-IE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</span><a href="#admin">Organiser login</a></div></footer>`;
   const y = window.scrollY;
   document.getElementById('pub').innerHTML = body;
   if(renderPublic._last === view+viewArg) window.scrollTo(0,y); else window.scrollTo(0,0);
@@ -894,7 +905,7 @@ window.addEventListener('beforeunload', e=>{ if(hasChanges()||saving){ e.prevent
 
 function renderLogin(err){
   document.getElementById('adm').innerHTML = `<div class="wrap"><form class="login" id="loginForm">
-    <img src="assets/fosis-logo.png" alt="FOSIS"><h2>Organiser sign-in</h2>
+    <img src="${leagueLogo()}" alt=""><h2>Organiser sign-in</h2>
     <p>Manage fixtures, team sheets, scores and squads.</p>
     <label class="f"><span>Your name</span><input class="in" name="name" autocomplete="name" placeholder="So others can see who edited what" required></label>
     <label class="f"><span>Organiser code</span><input class="in" name="code" type="password" autocomplete="current-password" required></label>
@@ -1088,6 +1099,30 @@ function renderMatchEditor(id){
   body.querySelectorAll('[data-mf=note],[data-mf=venue]').forEach(el=>el.addEventListener('input',()=>{ m[el.dataset.mf]=el.value; mark('matches',m.id); }));
 }
 
+/* Read an image file and shrink it so it fits inside size×size, keeping transparency. */
+function shrinkImage(file, size){
+  return new Promise((res,rej)=>{
+    if(!file || !/^image\//.test(file.type)) return rej(new Error('Choose an image file (PNG, JPG, WebP or SVG)'));
+    if(file.size > 15*1024*1024) return rej(new Error('That image is too big (max 15 MB)'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const w = img.naturalWidth || size, h = img.naturalHeight || size, k = Math.min(1, size/Math.max(w,h));
+      const c = document.createElement('canvas'); c.width = Math.max(1,Math.round(w*k)); c.height = Math.max(1,Math.round(h*k));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      let out = c.toDataURL('image/webp', 0.9);
+      if(!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
+      if(out.length > 120000) out = c.toDataURL('image/jpeg', 0.85);
+      res(out);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Couldn’t read that image')); };
+    img.src = url;
+  });
+}
+function pickImage(cb){
+  const inp = document.createElement('input'); inp.type='file'; inp.accept='image/*';
+  inp.onchange = () => cb(inp.files[0]); inp.click();
+}
+
 /* ---------- Teams & squads ---------- */
 function renderTeamsTab(){
   const S = state.settings, body = document.getElementById('tabBody'), max = Math.max(11, +S.squadMax||20);
@@ -1100,6 +1135,8 @@ function renderTeamsTab(){
     ${state.teams.map((t,i)=>`<details class="teamd" data-t="${t.id}" ${openTeam===t.id?'open':''}>
       <summary>${crest(t.id)}<span>${esc(t.name||'Unnamed team')}</span><span class="sp"></span><small>${t.players.length}/${max} players${t.penalty?` · −${t.penalty} pts`:''}</small></summary>
       <div class="td-body">
+        <div class="logo-up">${crest(t.id)}<div><div style="font-weight:700;font-size:13px">Team logo</div><div class="hint" style="margin:2px 0 8px">Shown next to the team everywhere. Square images with a transparent background look best.</div>
+          <button class="btn sm" data-logo="${t.id}">${t.logo?'Change logo':'Upload logo'}</button> ${t.logo?`<button class="btn sm dng" data-nologo="${t.id}">Remove</button>`:''}</div></div>
         <div class="g4"><label class="f" style="grid-column:span 2"><span>Team name</span><input class="in" data-tf="name" value="${esc(t.name)}"></label>
           <label class="f"><span>Short code (badge)</span><input class="in" data-tf="short" value="${esc(t.short||'')}" maxlength="5" placeholder="${esc(initials(t.name))}"></label>
           <label class="f"><span>Penalty points</span><input class="in" type="number" min="0" data-tf="penalty" value="${esc(t.penalty||0)}"></label></div>
@@ -1141,6 +1178,8 @@ function renderTeamsTab(){
   body.onchange = e=>{ if(e.target.dataset.tf==='name'){ const s=e.target.closest('details').querySelector('summary span'); s.textContent=e.target.value||'Unnamed team'; } };
   body.onclick = async e=>{
     const b=e.target.closest('button'); if(!b) return; const tEl=b.closest('[data-t]'); const t=tEl&&team(tEl.dataset.t);
+    if(b.dataset.logo){ pickImage(async f=>{ try{ t.logo = await shrinkImage(f, 160); mark('teams',t.id); renderTeamsTab(); toast('Logo added'); }catch(err){ toast(err.message); } }); return; }
+    if(b.dataset.nologo){ t.logo=''; mark('teams',t.id); renderTeamsTab(); return; }
     if(b.dataset.addp){ t.players.push({id:uid(),name:'',num:'',pos:'',captain:false}); mark('teams',t.id); renderTeamsTab(); const rows=body.querySelectorAll(`[data-t="${t.id}"] .pr-row[data-p] [data-pf=name]`); rows[rows.length-1]?.focus(); }
     if(b.dataset.delp){ t.players=t.players.filter(p=>p.id!==b.dataset.delp); mark('teams',t.id); renderTeamsTab(); }
     if(b.dataset.cap){ t.players.forEach(p=>p.captain = p.id===b.dataset.cap ? !p.captain : false); mark('teams',t.id); renderTeamsTab(); }
@@ -1163,6 +1202,8 @@ function renderSeasonTab(){
   const played = state.matches.some(m=>m.status!=='scheduled');
   body.innerHTML = `
   <div class="card panel"><h3>League details</h3><p class="sub">Shown at the top of the public site.</p>
+    <div class="logo-up"><div class="prev"><img src="${leagueLogo()}" alt=""></div><div><div style="font-weight:700;font-size:13px">League logo</div><div class="hint" style="margin:2px 0 8px">Used in the header, home page, footer, sign-in and browser tab. It sits on navy, so a white or light logo works best.</div>
+      <button class="btn sm" id="lgUp">${S.logo?'Change logo':'Upload logo'}</button> ${S.logo?`<button class="btn sm dng" id="lgRm">Use FOSIS logo</button>`:''}</div></div>
     <div class="g3">${fld('title','League name')}${fld('season','Season')}${fld('subtitle','Format line (e.g. 11-a-side)')}</div>
     <label class="f"><span>About</span><textarea class="in" data-s="about" rows="3">${esc(S.about)}</textarea></label></div>
   <div class="card panel"><h3>Format &amp; rules</h3><p class="sub">Used for the table, the final and suspensions.</p>
@@ -1185,6 +1226,8 @@ function renderSeasonTab(){
     <div class="ritem"><div><b>Clear everything</b><span>Removes teams, squads and matches. League details stay.</span></div><button class="btn dng solid" data-reset="all">Clear everything</button></div></div>`;
   body.oninput = e=>{ const k=e.target.dataset.s; if(!k) return; S[k] = e.target.type==='number' ? (e.target.value===''?'':+e.target.value) : (k==='legs'? +e.target.value : e.target.value); mark('settings'); };
   body.onchange = e=>{ const k=e.target.dataset.s; if(k==='legs'||k==='finalFormat'){ S[k] = k==='legs'? +e.target.value : e.target.value; mark('settings'); renderSeasonTab(); } };
+  document.getElementById('lgUp').onclick = () => pickImage(async f=>{ try{ S.logo = await shrinkImage(f, 320); mark('settings'); renderSeasonTab(); toast('League logo updated'); }catch(err){ toast(err.message); } });
+  document.getElementById('lgRm') && (document.getElementById('lgRm').onclick = ()=>{ S.logo=''; mark('settings'); renderSeasonTab(); });
   document.getElementById('gen').onclick = async()=>{
     if(nT<2) return toast('Add at least 2 teams first');
     if(state.matches.length && !(await confirmBox('Replace all fixtures?', played ? 'Some matches already have results or team sheets. Generating new fixtures will delete them.' : 'The current fixtures will be replaced.', 'Generate'))) return;
