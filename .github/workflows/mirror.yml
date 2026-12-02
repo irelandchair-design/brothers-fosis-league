@@ -18,14 +18,30 @@ jobs:
     if: ${{ vars.MIRROR_REPO != '' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Push to ${{ vars.MIRROR_REPO }}
+      - name: Push to the second repo
         env:
           TOKEN: ${{ secrets.MIRROR_TOKEN }}
-          REPO: ${{ vars.MIRROR_REPO }}
+          RAW_REPO: ${{ vars.MIRROR_REPO }}
         run: |
-          if [ -z "$TOKEN" ]; then echo "::error::MIRROR_TOKEN secret is missing"; exit 1; fi
-          git push --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/main
+          # Accept "user/repo", a full GitHub link, or a link ending in .git
+          REPO="$(printf '%s' "$RAW_REPO" | tr -d '[:space:]')"
+          REPO="${REPO#https://}"; REPO="${REPO#http://}"; REPO="${REPO#www.}"; REPO="${REPO#github.com/}"
+          REPO="${REPO%/}"; REPO="${REPO%.git}"
+          if [ -z "$TOKEN" ]; then echo "::error::The MIRROR_TOKEN secret is missing. Add it under Settings > Secrets and variables > Actions > Secrets."; exit 1; fi
+          if ! printf '%s' "$REPO" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'; then
+            echo "::error::MIRROR_REPO should look like their-username/their-repo-name (it is ${#REPO} characters and doesn't match that shape). Check you didn't paste the token into the variable."; exit 1; fi
+          echo "Target: $REPO"
+          code=$(curl -s -o /tmp/repo.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$REPO")
+          case "$code" in
+            200) echo "The token can see $REPO." ;;
+            401) echo "::error::GitHub rejected the token (expired, deleted or copied wrongly). Make a new one and update MIRROR_TOKEN."; exit 1 ;;
+            404) echo "::error::The token can't see $REPO. Either the name is spelled differently from the real repo, or the token wasn't given access to it (make it on the account that owns the repo, choose 'Only select repositories' and tick this repo)."; exit 1 ;;
+            *)   echo "::error::GitHub answered $code when checking $REPO."; cat /tmp/repo.json; exit 1 ;;
+          esac
+          if ! git push --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" HEAD:refs/heads/main; then
+            echo "::error::The token can see $REPO but isn't allowed to write to it. Give it Repository permissions > Contents: Read and write."; exit 1; fi
+          echo "Copied to $REPO."
